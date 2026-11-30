@@ -45,7 +45,15 @@ export function useUpdateCheck() {
         ok: result.ok,
         error: result.error,
       });
-      setState(evaluated);
+      // A network blip must not erase knowledge we already have. If we knew
+      // an update was available, a failed background check keeps that banner
+      // (and keeps the error visible only when the user asked explicitly).
+      setState((current) => {
+        if (evaluated.status === 'error' && current.status === 'stale') {
+          return { ...current, lastCheckError: evaluated.error };
+        }
+        return evaluated;
+      });
       return evaluated;
     } finally {
       inFlight.current = false;

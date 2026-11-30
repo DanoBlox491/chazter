@@ -1,12 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { prefersReducedMotion } from '../lib/preferences.js';
 
-/** Set document.title for a page, restoring nothing (SPA convention). */
-export function useDocumentTitle(title, deps = []) {
-  useEffect(() => {
-    if (title) document.title = title.includes('Chazter') ? title : `${title} · Chazter`;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-}
 
 /** Media query hook (SSR-safe). */
 export function useMediaQuery(query) {
@@ -61,6 +55,15 @@ export function useDismiss(ref, handler, { escape = true, outside = true, enable
  * Track element scroll for "jump to latest" affordances and auto-scroll
  * pinning in the message list.
  */
+/**
+ * Downgrade a scripted scroll animation when the person has asked for less
+ * motion — either through the app setting or their operating system.
+ */
+export function motionSafe(behavior = 'smooth') {
+  if (behavior !== 'smooth') return behavior;
+  return prefersReducedMotion() ? 'auto' : behavior;
+}
+
 export function useScrollAnchor(ref, deps = []) {
   const [isPinnedToBottom, setPinned] = useState(true);
   const [showJumpButton, setShowJumpButton] = useState(false);
@@ -82,7 +85,11 @@ export function useScrollAnchor(ref, deps = []) {
     (behavior = 'smooth') => {
       const node = ref.current;
       if (!node) return;
-      node.scrollTo({ top: node.scrollHeight, behavior });
+      // Smooth scrolling is motion, and it is the one kind CSS cannot switch
+      // off: `scrollTo({ behavior })` is a scripted animation, not a
+      // transition. Without this check "Reduce motion" still produced a long
+      // glide down the message list.
+      node.scrollTo({ top: node.scrollHeight, behavior: motionSafe(behavior) });
     },
     [ref],
   );
@@ -99,24 +106,3 @@ export function useScrollAnchor(ref, deps = []) {
   return { isPinnedToBottom, showJumpButton, scrollToBottom };
 }
 
-/** Copy text with a short-lived "copied" flag for inline confirmation. */
-export function useCopy({ resetAfter = 1600 } = {}) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef(null);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const copy = useCallback(
-    async (text) => {
-      try {
-        await navigator.clipboard.writeText(text);
-        setCopied(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(false), resetAfter);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [resetAfter],
-  );
-  return { copied, copy };
-}

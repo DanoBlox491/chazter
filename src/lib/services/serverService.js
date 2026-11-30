@@ -20,9 +20,11 @@ import {
   arrayRemove,
   arrayUnion,
   collection,
+  deleteField,
   doc,
   getDoc,
   getDocs,
+  increment,
   limit,
   onSnapshot,
   query,
@@ -47,6 +49,7 @@ import {
   inviteCode,
 } from './models.js';
 import { AppError } from '../utils/errors.js';
+import { updateUserProfile } from './userService.js';
 
 const serversCol = () => collection(db, COLLECTIONS.servers);
 const serverRef = (id) => doc(db, COLLECTIONS.servers, id);
@@ -258,7 +261,13 @@ export async function deleteChannel(serverId, uid, channelId) {
   }
   const batch = writeBatch(db);
   batch.delete(convRef(channelId));
-  batch.update(serverRef(serverId), { updatedAt: serverTimestamp() });
+  // Removing the id matters: leaving it behind means `channelIds` fills with
+  // ghosts, the "last channel" guard counts channels that no longer exist,
+  // and a later join would try to add members to deleted channels.
+  batch.update(serverRef(serverId), {
+    channelIds: arrayRemove(channelId),
+    updatedAt: serverTimestamp(),
+  });
   await batch.commit();
   return { channelId };
 }
@@ -421,7 +430,9 @@ async function joinServerViaInvite(invite, profile) {
   });
   batch.update(serverRef(serverId), {
     memberIds: arrayUnion(profile.uid),
-    memberCount: (server.memberCount || 1) + 1,
+    // `increment` is atomic on the server. Computing `memberCount + 1` from a
+    // document read moments earlier loses one of two simultaneous joins.
+    memberCount: increment(1),
     updatedAt: serverTimestamp(),
   });
 
@@ -483,13 +494,70 @@ export async function leaveServer(serverId, uid) {
   const batch = writeBatch(db);
   batch.delete(memberRef(serverId, uid));
   batch.update(serverRef(serverId), {
-    memberCount: Math.max(1, (server.memberCount || 2) - 1),
+    memberCount: increment(-1),
     updatedAt: serverTimestamp(),
   });
   for (const channelId of channelIds) {
-    batch.update(convRef(channelId), { memberIds: arrayRemove(uid) });
+    // Drop every trace of the departed member. Removing only `memberIds`
+    // leaves their member card, unread counter and read cursor behind: dead
+    // weight that still shows up in member counts and receipt maths.
+    batch.update(convRef(channelId), {
+      memberIds: arrayRemove(uid),
+      [`members.${uid}`]: deleteField(),
+      [`unreadCounts.${uid}`]: deleteField(),
+      [`lastReadAt.${uid}`]: deleteField(),
+    });
   }
   await batch.commit();
+}
+
+/**
+ * Delete a server and everything in it.
+ *
+ * Owner only, and deliberately explicit about scope: channels (including all
+ * their messages) and member records go too. Messages are not soft-deleted
+ * here because there is no conversation left to read them from.
+ *
+ * Batched in chunks because Firestore caps a batch at 500 writes and a busy
+ * server can exceed that.
+ */
+export async function deleteServer(serverId, uid) {
+  const server = await getServer(serverId);
+  if (!server) return { deleted: false };
+  if (server.ownerId !== uid) {
+    throw new AppError('not-owner', 'Only the server owner can delete it.');
+  }
+  // ORDER MATTERS: channels must go BEFORE the server document. The channel
+  // delete rule authorises via a read of `servers/{id}`, so deleting the
+  // server first would make every remaining channel undeletable (and leave
+  // them orphaned in the database forever). Members go last for the same
+  // reason: their rule also reads the server.
+  const channelIds = server.channelIds || [];
+  const memberSnap = await getDocs(query(membersCol(serverId), limit(64)));
+
+  let batch = writeBatch(db);
+  let pending = 0;
+  const commitIfFull = async () => {
+    if (pending >= 400) {
+      await batch.commit();
+      batch = writeBatch(db);
+      pending = 0;
+    }
+  };
+
+  for (const channelId of channelIds) {
+    batch.delete(convRef(channelId));
+    pending += 1;
+    await commitIfFull();
+  }
+  for (const member of memberSnap.docs) {
+    batch.delete(memberRef(serverId, member.id));
+    pending += 1;
+    await commitIfFull();
+  }
+  batch.delete(serverRef(serverId));
+  await batch.commit();
+  return { deleted: true };
 }
 
 /**
@@ -502,7 +570,6 @@ export async function leaveServer(serverId, uid) {
  * not exist yet at the moment the check runs.
  */
 async function recordRedeemedInvite(uid, code) {
-  const { updateUserProfile } = await import('./userService.js');
   await updateUserProfile(uid, { lastInviteCode: code });
 }
 

@@ -280,7 +280,3 @@ export function privateConversationId(uidA, uidB) {
   return [uidA, uidB].sort().join('__');
 }
 
-/** A cursor map describing who has read a message: { uid: timestampMillis }. */
-export function buildReadReceipt(uid, timestamp = Date.now()) {
-  return { [uid]: timestamp };
-}

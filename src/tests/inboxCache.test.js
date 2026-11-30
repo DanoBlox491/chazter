@@ -76,3 +76,36 @@ describe('inbox cache (launch acceleration)', () => {
     expect(readInboxCache(undefined)).toBeNull();
   });
 });
+
+describe('the cache obeys the preference (it is user data)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('turning launch acceleration off purges what was already stored', async () => {
+    const { setPreferences, hydratePreferences } = await import('../lib/preferences.js');
+    hydratePreferences();
+    saveInboxCache('user-1', [conversation]);
+    expect(readInboxCache('user-1')).not.toBeNull();
+
+    // "Off" has to mean the data is gone, not merely unread — otherwise
+    // conversation titles and previews sit in localStorage indefinitely.
+    setPreferences({ instantLaunch: false });
+
+    expect(localStorage.getItem('chazter:inbox-cache')).toBeNull();
+    expect(readInboxCache('user-1')).toBeNull();
+  });
+
+  it('turning it back on does not resurrect the purged snapshot', async () => {
+    const { setPreferences, hydratePreferences } = await import('../lib/preferences.js');
+    // Start from a known state: the previous test left preferences in
+    // localStorage, and hydratePreferences would restore them.
+    localStorage.clear();
+    hydratePreferences();
+    saveInboxCache('user-1', [conversation]);
+    setPreferences({ instantLaunch: false });
+    setPreferences({ instantLaunch: true });
+
+    expect(readInboxCache('user-1')).toBeNull();
+  });
+});

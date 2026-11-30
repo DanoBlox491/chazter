@@ -43,6 +43,7 @@ import {
   getLinkedProviders,
   updateAuthDisplayName,
   updateAuthPassword,
+  updateAuthEmail,
 } from '../lib/firebase/auth.js';
 import { errorMessage } from '../lib/utils/errors.js';
 import { formatMonthYear } from '../lib/utils/time.js';
@@ -570,8 +571,10 @@ function AccountSettings({ user }) {
               if (emailError || email === firebaseUser?.email) return;
               setSavingEmail(true);
               try {
-                const { updateEmail } = await import('firebase/auth');
-                await updateEmail(firebaseUser, email.trim());
+                // Use the wrapper that already reauthenticates when needed;
+                // reaching into firebase/auth directly skipped that and made
+                // the requires-recent-login path a dead end.
+                await updateAuthEmail(email.trim());
                 await updateUserProfile(user.uid, {});
                 toast.success('Email updated', 'Check your inbox to verify it.');
               } catch (error) {

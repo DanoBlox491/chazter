@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Compass, Plus, X } from 'lucide-react';
 import { Button } from '../components/ui/Button.jsx';
 import { AppLoading, ErrorState, EmptyState } from '../components/ui/States.jsx';
 import { ServerSidebar } from '../components/servers/ServerSidebar.jsx';
 import { ChannelView } from '../components/servers/ChannelView.jsx';
 import { CreateServerDialog } from '../components/servers/CreateServerDialog.jsx';
+import { ServerSettings } from '../components/servers/ServerSettings.jsx';
 import { useServers } from '../hooks/useServers.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMediaQuery } from '../hooks/useMisc.js';
@@ -22,6 +23,10 @@ import { cx } from '../lib/utils/general.js';
 export default function ServerWorkspace() {
   const { serverId, channelId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // `/app/s/:id/settings` has no channel segment; it renders the management
+  // panel instead of a conversation.
+  const isSettings = location.pathname.endsWith('/settings');
   const { user } = useAuth();
   const isDesktop = useMediaQuery('(min-width: 900px)');
   const { servers, loading: serversLoading, error: serversError } = useServers();
@@ -86,9 +91,9 @@ export default function ServerWorkspace() {
 
   // If a server route is opened without a channel, go to its first channel.
   useEffect(() => {
-    if (!server || channelId || !channels.length) return;
+    if (!server || channelId || isSettings || !channels.length) return;
     navigate(`/app/s/${server.id}/c/${channels[0].id}`, { replace: true });
-  }, [server, channelId, channels, navigate]);
+  }, [server, channelId, channels, navigate, isSettings]);
 
   const activeChannel = channels.find((entry) => entry.id === channelId) || null;
 
@@ -178,7 +183,15 @@ export default function ServerWorkspace() {
       ) : null}
 
       <div className="server-workspace__body">
-        {channelId ? (
+        {isSettings ? (
+          <ServerSettings
+            server={server}
+            role={role}
+            channels={channels}
+            onClose={() => navigate(server.channelIds?.[0] ? `/app/s/${server.id}/c/${server.channelIds[0]}` : '/app/servers')}
+          />
+        ) : null}
+        {!isSettings && channelId ? (
           <ChannelView
             channelId={channelId}
             channel={activeChannel}

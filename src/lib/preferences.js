@@ -96,7 +96,24 @@ export function setPreferences(patch) {
   for (const [key, value] of Object.entries(patch || {})) {
     if (key in DEFAULT_PREFERENCES && typeof value === 'boolean') next[key] = value;
   }
+  // Purge whenever the result is "off", not only on an observed true→false
+  // transition. The in-memory state can disagree with what an earlier session
+  // wrote (another tab, or a reload that has not hydrated yet), and a stale
+  // cache left on disk is user data regardless of which session wrote it.
+  const disablingCache = next.instantLaunch === false;
   state = next;
+
+  // Turning the feature off must also remove what it already stored. A
+  // preference that stops *using* a cache but leaves it on disk is not what
+  // anyone means by "off" — the data stays readable indefinitely.
+  if (disablingCache) {
+    try {
+      localStorage.removeItem('chazter:inbox-cache');
+    } catch {
+      /* storage unavailable — nothing to purge */
+    }
+  }
+
   applyPreferences(state);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));

@@ -40,6 +40,7 @@ import {
   TYPING_TTL_MS,
 } from './models.js';
 import { AppError } from '../utils/errors.js';
+import { getUserProfile } from './userService.js';
 import { normaliseUsername, validateUsername, GROUP_NAME_MAX } from '../utils/validation.js';
 
 const convCol = () => collection(db, COLLECTIONS.conversations);
@@ -186,7 +187,6 @@ export async function createGroupConversation(creatorProfile, { name, members })
   if (uniqueMembers.length < 1) {
     throw new AppError('invalid-members', 'Add at least one other person to the group.');
   }
-  const { getUserProfile } = await import('./userService.js');
   const profiles = await Promise.all(uniqueMembers.map((uid) => getUserProfile(uid)));
   const found = profiles.filter(Boolean);
   if (found.length !== uniqueMembers.length) {
@@ -322,7 +322,6 @@ export function subscribeTyping(conversationId, uid, onData, onError) {
 
 /** Add members to a group (admins only — also enforced in Security Rules). */
 export async function addGroupMembers(conversationId, uid, members) {
-  const { getUserProfile } = await import('./userService.js');
   const conversation = await getConversation(conversationId);
   if (!conversation) throw new AppError('conversation-not-found');
   if (conversation.type !== CONVERSATION_TYPES.group) {
@@ -506,7 +505,6 @@ export async function findUserByUsername(username) {
   if (error) throw new AppError('username-invalid', error);
   const claimSnap = await getDoc(doc(db, COLLECTIONS.usernames, normaliseUsername(username)));
   if (!claimSnap.exists()) return null;
-  const { getUserProfile } = await import('./userService.js');
   return getUserProfile(claimSnap.data().uid);
 }
 
