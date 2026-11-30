@@ -361,10 +361,5 @@ export async function deleteUserProfile(uid, usernameLower) {
   await batch.commit();
 }
 
-/** Sign-up helper: reserve nothing, but verify the auth user has no profile. */
-export async function profileExists(uid) {
-  const snap = await getDoc(userRef(uid));
-  return snap.exists();
-}
 
 export { setDoc, deleteDoc };

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { subscribeConversations } from '../lib/services/conversationService.js';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getPreferences } from '../lib/preferences.js';
+import { usePreferences } from '../lib/preferences.js';
 import { readInboxCache, saveInboxCache } from '../lib/utils/inboxCache.js';
 
 /**
@@ -13,6 +13,10 @@ import { readInboxCache, saveInboxCache } from '../lib/utils/inboxCache.js';
  */
 export function useConversations() {
   const { uid } = useAuth();
+  // Subscribing (not just reading) means toggling the setting takes effect
+  // immediately: turning it off purges the cache and stops refilling it,
+  // instead of waiting for the next full page load.
+  const { instantLaunch } = usePreferences();
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -35,7 +39,7 @@ export function useConversations() {
     // Launch acceleration: paint the last known inbox immediately instead of
     // an empty skeleton, then let the live listener reconcile it. Skipped
     // entirely when the person has turned the option off.
-    const cached = getPreferences().instantLaunch ? readInboxCache(uid) : null;
+    const cached = instantLaunch ? readInboxCache(uid) : null;
     if (cached?.length) {
       setConversations(cached);
       setMeta({ fromCache: true });
@@ -54,7 +58,7 @@ export function useConversations() {
         setError(null);
         // Persist for the next cold start. Never awaited — a slow disk must
         // not delay the first paint.
-        if (getPreferences().instantLaunch) saveInboxCache(uid, list);
+        if (instantLaunch) saveInboxCache(uid, list);
       },
       (listenerError) => {
         if (!mounted.current) return;
@@ -64,7 +68,7 @@ export function useConversations() {
       },
     );
     return unsubscribe;
-  }, [uid]);
+  }, [uid, instantLaunch]);
 
   const totalUnread = useMemo(
     () => conversations.reduce((sum, conversation) => sum + (conversation.unreadCount || 0), 0),

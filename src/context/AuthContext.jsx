@@ -16,6 +16,7 @@ import {
   logOut,
 } from '../lib/firebase/auth.js';
 import { createUserProfile } from '../lib/services/userService.js';
+import { clearInboxCache } from '../lib/utils/inboxCache.js';
 import { onboardingDefaults } from '../lib/services/authFlow.js';
 
 export const AuthContext = createContext(null);
@@ -130,6 +131,10 @@ export function AuthProvider({ children }) {
   const signOutUser = useCallback(async () => {
     if (firebaseUser) await setPresence(firebaseUser.uid, 'offline');
     await logOut();
+    // The launch cache holds conversation titles and previews. Leaving it
+    // behind would keep a signed-out user's inbox contents on disk, readable
+    // by the next person at this browser.
+    clearInboxCache();
   }, [firebaseUser]);
 
   /** Re-read the profile after an update made outside the listener. */

@@ -468,3 +468,35 @@ describe('authorization chain (would deny real work)', () => {
     expect(invites).toMatch(/allow get: if isSignedIn\(\);/);
   });
 });
+
+/* ==================================================================== *
+ * Data integrity — writes that would leave the database inconsistent
+ * ==================================================================== */
+describe('server data integrity', () => {
+  it('lets admins maintain the channel list they must also trim', () => {
+    const adminPath = rules.slice(
+      rules.indexOf('// Admin path: rename, channel bookkeeping, icon.'),
+      rules.indexOf('// Self-join path'),
+    );
+    // createChannel appends, deleteChannel removes; both go through this.
+    expect(adminPath).toMatch(/'channelIds'/);
+    expect(adminPath).toMatch(/'inviteCodes'/);
+  });
+
+  it('prevents a leaver from writing an arbitrary memberCount', () => {
+    const leave = rules.slice(
+      rules.indexOf('// Self-leave path'),
+      rules.indexOf('// Deleting a server is the owner'),
+    );
+    // Without this a leaver could set memberCount to 0 or a negative number.
+    expect(leave).toMatch(/memberCount == resource\.data\.memberCount - 1/);
+  });
+
+  it('matches the joiner guard, so joins and leaves are symmetric', () => {
+    const join = rules.slice(
+      rules.indexOf('// Self-join path'),
+      rules.indexOf('// Self-leave path'),
+    );
+    expect(join).toMatch(/memberCount == resource\.data\.memberCount \+ 1/);
+  });
+});

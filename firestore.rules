@@ -285,6 +285,9 @@ service cloud.firestore {
             && request.resource.data.ownerId != uid()
             && request.resource.data.name == resource.data.name
             && request.resource.data.channelIds == resource.data.channelIds
+            // Same guard as joining: without it a leaver could write any
+            // memberCount they liked, including a negative one.
+            && request.resource.data.memberCount == resource.data.memberCount - 1
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['memberIds', 'memberCount', 'updatedAt'])
           )

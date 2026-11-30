@@ -21,6 +21,7 @@ import {
   updatePassword,
   updateProfile,
   reauthenticateWithCredential,
+  reauthenticateWithPopup,
   deleteUser,
 } from 'firebase/auth';
 import { auth } from './firebase.js';
@@ -47,13 +48,6 @@ function isNewAuthUser(result) {
   return Boolean(result?._tokenResponse?.isNewUser);
 }
 
-export function getGoogleCredentialFromError(error) {
-  const credential =
-    GoogleAuthProvider.credentialFromError(error) ||
-    error?.customData?._tokenResponse ||
-    null;
-  return credential;
-}
 
 export async function signUpWithEmail({ email, password }) {
   try {
@@ -107,10 +101,6 @@ export async function updateAuthDisplayName(displayName) {
   await updateProfile(auth.currentUser, { displayName });
 }
 
-export async function updateAuthPhoto(photoURL) {
-  if (!auth.currentUser) return;
-  await updateProfile(auth.currentUser, { photoURL });
-}
 
 export async function updateAuthEmail(email, password) {
   const user = auth.currentUser;
@@ -230,7 +220,6 @@ export async function reauthenticate(currentPassword = '') {
 }
 
 async function reauthenticateWithPopupSafe() {
-  const { reauthenticateWithPopup } = await import('firebase/auth');
   return reauthenticateWithPopup(auth.currentUser, googleProvider);
 }
 

@@ -21,7 +21,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useWorkspace } from '../../context/NewChatContext.jsx';
 import { useMessages } from '../../hooks/useMessages.js';
 import { useTyping } from '../../hooks/useTyping.js';
-import { useScrollAnchor } from '../../hooks/useMisc.js';
+import { useScrollAnchor, motionSafe } from '../../hooks/useMisc.js';
 import { conversationDisplay } from '../../lib/utils/conversationDisplay.js';
 import { groupMessages } from '../../lib/utils/messageGroups.js';
 import { sendMessage, deleteMessage } from '../../lib/services/messageService.js';
@@ -176,7 +176,8 @@ export default function ChatWindow({ conversationId, conversation, onBack }) {
       toast.info('That message is further up', 'Scroll back to find it.');
       return;
     }
-    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Scripted scroll animation: CSS cannot suppress it, so it must ask.
+    node.scrollIntoView({ behavior: motionSafe('smooth'), block: 'center' });
     setHighlightId(messageId);
     setTimeout(() => setHighlightId(null), 1800);
   }, [toast]);
