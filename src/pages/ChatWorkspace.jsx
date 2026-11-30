@@ -60,7 +60,7 @@ export function ChatWorkspace() {
 
   return (
     <>
-      <div className="workspace">
+      <div className={cx('workspace', isPaneOpen && 'workspace--split')}>
         <div className={cx('workspace__inbox', isPaneOpen && 'is-hidden-mobile')}>
           <section className="inbox" aria-label="Conversations">
             <header className="inbox__header">
@@ -187,53 +187,32 @@ export function ChatWorkspace() {
           </section>
         </div>
 
-        <div className={cx('workspace__pane', !isPaneOpen && 'is-hidden-mobile')}>
-          {isPeopleRoute ? (
-            <Suspense fallback={<div className="pane-loading" />}>
-              <PeopleDirectory onStartChat={(id) => navigate(`/app/c/${id}`)} />
-            </Suspense>
-          ) : conversationId ? (
-            <Suspense fallback={<div className="pane-loading" />}>
-              <ChatWindow
-                key={conversationId}
-                conversationId={conversationId}
-                conversation={selected}
-                onBack={() => navigate('/app')}
-              />
-            </Suspense>
-          ) : (
-            <WelcomePane onNew={() => openComposer('direct')} />
-          )}
-        </div>
+        {/*
+          * Only mounted when there is something to show. An always-present pane
+          * would sit beside the inbox as an empty half-screen column; not
+          * rendering it lets the inbox simply fill the workspace instead.
+          */}
+        {isPaneOpen && (
+          <div className="workspace__pane">
+            {isPeopleRoute ? (
+              <Suspense fallback={<div className="pane-loading" />}>
+                <PeopleDirectory onStartChat={(id) => navigate(`/app/c/${id}`)} />
+              </Suspense>
+            ) : (
+              <Suspense fallback={<div className="pane-loading" />}>
+                <ChatWindow
+                  key={conversationId}
+                  conversationId={conversationId}
+                  conversation={selected}
+                  onBack={() => navigate('/app')}
+                />
+              </Suspense>
+            )}
+          </div>
+        )}
       </div>
 
       <NewChatModal open={composerOpen} onClose={closeComposer} initialMode={newChatMode} />
     </>
-  );
-}
-
-function WelcomePane({ onNew }) {
-  return (
-    <div className="welcome-pane">
-      <div className="welcome-pane__art" aria-hidden="true">
-        <span className="welcome-pane__ring" />
-        <span className="welcome-pane__ring welcome-pane__ring--2" />
-        <span className="welcome-pane__spark" />
-        <span className="welcome-pane__chip welcome-pane__chip--1">“Booked it.”</span>
-        <span className="welcome-pane__chip welcome-pane__chip--2">“See you at nine”</span>
-        <span className="welcome-pane__chip welcome-pane__chip--3">“Read · 10:04”</span>
-      </div>
-      <h2 className="welcome-pane__title display">
-        Pick a chat, or <em>start one</em>.
-      </h2>
-      <p className="welcome-pane__lede">
-        Your conversations live on the left. Choose one to continue, or begin something new.
-      </p>
-      <div className="welcome-pane__actions">
-        <Button variant="solid" icon={MessageCirclePlus} onClick={onNew}>
-          New conversation
-        </Button>
-      </div>
-    </div>
   );
 }

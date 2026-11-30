@@ -188,6 +188,18 @@ beforeEach(() => {
   fixture.receipts = {};
 });
 
+/** A conversation shaped like the ones the inbox listener emits. */
+const conversation = (id) => ({
+  id,
+  type: 'private',
+  memberIds: ['me', 'friend'],
+  members: {
+    me: { displayName: 'Me' },
+    friend: { displayName: 'Friend' },
+  },
+  lastMessageAt: null,
+});
+
 const ROUTES = [
   '/app',
   '/app/people',
@@ -226,6 +238,37 @@ describe.each(ROUTES)('route %s', (route) => {
   });
 });
 
+describe('inbox layout', () => {
+  /*
+   * The inbox must own the workspace when nothing is selected. An empty pane
+   * next to it used to be filled by a full-screen "Pick a chat" takeover; both
+   * are gone, so the pane must not be mounted at all - otherwise the inbox is
+   * squeezed into a sidebar with a blank half-screen beside it.
+   */
+  it('does not render a pane when no conversation is selected', async () => {
+    signedIn();
+    window.history.pushState({}, '', '/app');
+    const { container } = render(<App />);
+
+    expect(await screen.findByRole('heading', { name: /chats/i })).toBeInTheDocument();
+    expect(container.querySelector('.workspace__pane')).toBeNull();
+    expect(container.querySelector('.workspace--split')).toBeNull();
+    // The old takeover must not come back either.
+    expect(screen.queryByText(/Pick a chat/i)).toBeNull();
+  });
+
+  it('renders the pane once a conversation is open', async () => {
+    signedIn();
+    fixture.conversations = [conversation('c1')];
+    window.history.pushState({}, '', '/app/c/c1');
+    const { container } = render(<App />);
+
+    await screen.findByRole('heading', { name: /chats/i });
+    expect(container.querySelector('.workspace__pane')).not.toBeNull();
+    expect(container.querySelector('.workspace--split')).not.toBeNull();
+  });
+});
+
 describe('inbox error states', () => {
   it('renders permission-specific copy when the read is denied', async () => {
     signedIn();
@@ -236,7 +279,9 @@ describe('inbox error states', () => {
     render(<App />);
 
     // The real state must render, with copy that names the actual cause.
-    expect(await screen.findByText(/aren’t available yet/i)).toBeInTheDocument();
+    // (The old "aren't available yet" wording implied the chats were gone;
+    // this names the request that failed instead.)
+    expect(await screen.findByText(/can’t open your chats/i)).toBeInTheDocument();
     expect(screen.getByText(/permission-denied/i)).toBeInTheDocument();
 
     // And the misleading network wording must be gone.
