@@ -428,7 +428,19 @@ service cloud.firestore {
     match /conversations/{conversationId} {
 
       /* ------------------------- parent document -------------------- */
-      allow read: if isMember(conversationId);
+      // Read the document being read, not a `get()` of it.
+      //
+      // isMember() calls `exists()` + `get()` on this same document. That is
+      // fine for a single-document read, but the inbox is a **list** query
+      // (`where('memberIds','array-contains',uid)`), and Firestore cannot
+      // evaluate a per-document `get()` to prove a query is safe - it denies
+      // the whole list. The result was a permission-denied on every inbox
+      // load, which the UI surfaced as "your chats aren't available yet".
+      //
+      // `resource.data.memberIds` is exactly what the query filters on, so the
+      // query is provably safe, needs no extra reads, and subcollection rules
+      // keep using isMember() for single-document access.
+      allow read: if isSignedIn() && uid() in resource.data.memberIds;
 
       // Creating a conversation: you must be a member and an admin of what
       // you create. Private chats have exactly two members; groups have 1+

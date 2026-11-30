@@ -59,6 +59,13 @@
     backdrop-filter: none;
   }
 
+  /* On phones the inbox and the pane are never side by side: whichever is
+     showing owns the full width, so the desktop split column must not apply. */
+  .workspace--split .workspace__inbox {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
   .workspace__pane {
     width: 100%;
   }
@@ -147,10 +154,6 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-3);
-  }
-
-  .welcome-pane {
-    display: none;
   }
 }
 

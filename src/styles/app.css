@@ -43,7 +43,12 @@
 }
 
 .workspace__inbox {
-  width: var(--sidebar-width);
+  /* Sole occupant by default: with no chat open the inbox takes the whole
+     workspace instead of leaving a dead column beside it. When a pane IS
+     present (.workspace--split) it returns to a normal sidebar column so the
+     conversation gets the remaining space rather than half of it. */
+  flex: 1;
+  min-width: 0;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -51,6 +56,11 @@
   border-right: 1px solid var(--hairline);
   background: color-mix(in srgb, var(--bg-raised) 72%, transparent);
   backdrop-filter: blur(10px);
+}
+
+.workspace--split .workspace__inbox {
+  flex: 0 0 var(--sidebar-width);
+  width: var(--sidebar-width);
 }
 
 .workspace__pane {
@@ -646,137 +656,7 @@
 /* --------------------------------------------------------------------------
    Welcome pane
    -------------------------------------------------------------------------- */
-.welcome-pane {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: var(--space-8) var(--space-6);
-  gap: var(--space-3);
-  position: relative;
-  overflow: hidden;
-}
 
-.welcome-pane__art {
-  position: relative;
-  width: 260px;
-  height: 200px;
-  margin-bottom: var(--space-3);
-}
-
-.welcome-pane__ring {
-  position: absolute;
-  inset: 20px auto auto 50%;
-  translate: -50% 0;
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  border: 1px solid var(--surface-border);
-  animation: drift 14s ease-in-out infinite;
-}
-
-.welcome-pane__ring--2 {
-  inset: 48px auto auto 50%;
-  width: 124px;
-  height: 124px;
-  border-color: var(--accent-border);
-  border-style: dashed;
-  animation: spin 40s linear infinite;
-}
-
-.welcome-pane__spark {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  translate: -50% -50%;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--coral-400);
-  box-shadow: 0 0 0 10px color-mix(in srgb, var(--coral-400) 12%, transparent),
-    0 0 40px color-mix(in srgb, var(--coral-400) 50%, transparent);
-  animation: pulse-ring 3s infinite;
-}
-
-@keyframes drift {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
-.welcome-pane__chip {
-  position: absolute;
-  padding: 7px 12px;
-  border-radius: var(--radius-full);
-  font-size: var(--text-xs);
-  background: var(--bg-elevated);
-  border: 1px solid var(--surface-border-strong);
-  color: var(--text-secondary);
-  box-shadow: var(--shadow-sm);
-  white-space: nowrap;
-  animation: rise-in 0.9s var(--ease-out) both;
-}
-
-.welcome-pane__chip--1 {
-  top: 10px;
-  left: 0;
-  animation-delay: 0.15s;
-}
-
-.welcome-pane__chip--2 {
-  bottom: 22px;
-  right: -6px;
-  animation-delay: 0.3s;
-}
-
-.welcome-pane__chip--3 {
-  bottom: 74px;
-  left: 4px;
-  animation-delay: 0.45s;
-  color: var(--accent-text);
-}
-
-.welcome-pane__title {
-  font-size: clamp(1.6rem, 2.4vw, 2.1rem);
-  letter-spacing: -0.03em;
-  max-width: 22ch;
-}
-
-.welcome-pane__lede {
-  font-size: var(--text-base);
-  color: var(--text-tertiary);
-  max-width: 42ch;
-  line-height: 1.6;
-}
-
-.welcome-pane__actions {
-  margin-top: var(--space-3);
-}
-
-.welcome-pane__hint {
-  margin-top: var(--space-4);
-  font-size: var(--text-xs);
-  color: var(--text-tertiary);
-}
-
-kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding-inline: 5px;
-  border-radius: 5px;
-  background: var(--bg-inset);
-  border: 1px solid var(--surface-border);
-  border-bottom-width: 2px;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-secondary);
-}
-
-/* --------------------------------------------------------------------------
-   New chat modal
-   -------------------------------------------------------------------------- */
 .new-chat {
   display: flex;
   flex-direction: column;

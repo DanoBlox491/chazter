@@ -14,10 +14,15 @@ export function conversationErrorCopy(error, { subject = 'chats' } = {}) {
   const plural = { chats: 'chats', servers: 'servers', channels: 'channels' }[subject] || subject;
 
   if (code === 'permission-denied') {
+    // The inbox query is provably safe under the shipped rules (see
+    // firestore.rules: conversations are listed by memberIds), so this state
+    // should be rare: it means the published rules are older than this build,
+    // or the session is stale. Say what to do rather than implying the data is
+    // gone, and never claim the chats themselves are missing.
     return {
-      title: `Your ${plural} aren’t available yet`,
+      title: `Chazter can’t open your ${plural}`,
       description:
-        'Chazter can’t read them with the current permissions. This usually means the database rules haven’t been published for this project yet.',
+        'The database is refusing this request. That normally means the latest security rules haven’t been published for this project yet.',
       action: 'deploy-rules',
     };
   }

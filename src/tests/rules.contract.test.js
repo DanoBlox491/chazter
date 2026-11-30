@@ -500,3 +500,52 @@ describe('server data integrity', () => {
     expect(join).toMatch(/memberCount == resource\.data\.memberCount \+ 1/);
   });
 });
+
+describe('list queries the app actually runs', () => {
+  /*
+   * A rule that calls `get()` on the document being listed cannot authorize a
+   * list query: Firestore has no per-document result to read a `get()` from
+   * when deciding whether the *query* is safe, so it denies the whole list.
+   *
+   * The inbox query is `where('memberIds','array-contains',uid)`, so the rule
+   * must read `resource.data.memberIds` for the query to be provable. This
+   * shipped broken (the rule used isMember() => exists()+get(), and every
+   * inbox load was permission-denied), so it is pinned here.
+   */
+  const readRuleFor = (block) => {
+    const start = rules.indexOf(block);
+    expect(start, `rule block not found: ${block}`).toBeGreaterThan(-1);
+    const chunk = rules.slice(start);
+    const match = chunk.match(/allow read: if ([^;]+);/);
+    expect(match, `no read rule in ${block}`).toBeTruthy();
+    return match[1];
+  };
+
+  it('authorizes the conversations list from the queried field, not get()', () => {
+    const read = readRuleFor('match /conversations/{conversationId} {');
+    // The field the query filters on must appear in the rule.
+    expect(read).toMatch(/resource\.data\.memberIds/);
+    expect(read).toMatch(/uid\(\)\s*in\s*resource\.data\.memberIds/);
+    // ...and it must not depend on a get()/exists() of the listed document.
+    expect(read).not.toMatch(/get\(/);
+    expect(read).not.toMatch(/exists\(/);
+    expect(read).not.toMatch(/isMember\(/);
+    expect(read).toMatch(/isSignedIn\(\)/);
+  });
+
+  it('authorizes the servers list the same way', () => {
+    const read = readRuleFor('match /servers/{serverId} {');
+    expect(read).toMatch(/uid\(\)\s*in\s*resource\.data\.memberIds/);
+    expect(read).not.toMatch(/get\(|isServerMember\(/);
+  });
+
+  it('keeps every conversation list query filtered on memberIds', () => {
+    // Both the live inbox listener and the profile fan-out query filter on
+    // memberIds; a rule on any other field cannot prove them.
+    const sources = ['src/lib/services/conversationService.js', 'src/lib/services/userService.js'];
+    for (const file of sources) {
+      const text = readFileSync(resolve(process.cwd(), file), 'utf8');
+      expect(text, `${file} queries conversations`).toMatch(/memberIds', 'array-contains'/);
+    }
+  });
+});
