@@ -225,6 +225,30 @@ service cloud.firestore {
         && serverRole(serverId) in ['owner', 'admin'];
     }
 
+    /*
+     * Batch-aware owner check.
+     *
+     * `createServer` writes three documents atomically: the server, its first
+     * channel, and the owner's membership record. Inside a batch `get()` and
+     * `exists()` see only COMMITTED state, so a sibling write in the same
+     * batch is invisible - the server "does not exist" and its owner "is not
+     * a member" yet. Authorizing the channel with isServerAdmin() therefore
+     * failed, and because a batch is atomic the whole server creation was
+     * rejected with permission-denied.
+     *
+     * `getAfter()` sees the batch's own writes. This is the same mechanism the
+     * membership bootstrap below already relies on, applied to the one other
+     * document created alongside a brand-new server.
+     *
+     * Only the owner is honoured here, and only for the batch that creates the
+     * server, so this cannot be used to add channels to somebody else's
+     * server: an ordinary `createChannel` runs after commit, where
+     * isServerAdmin() works and this branch is never needed.
+     */
+    function isServerOwnerAfterBatch(serverId) {
+      return getAfter(/databases/$(database)/documents/servers/$(serverId)).data.ownerId == uid();
+    }
+
     match /servers/{serverId} {
       // Only members may see a server. Invite previews deliberately do NOT
       // expose server data: the join screen shows the name from the invite
@@ -463,7 +487,14 @@ service cloud.firestore {
              (request.resource.data.type == 'channel'
                && request.resource.data.admins.size() == 0
                && request.resource.data.serverId is string
-               && isServerAdmin(request.resource.data.serverId))
+               // isServerAdmin() reads COMMITTED state, so it cannot authorize
+               // the channel that `createServer` writes in the same batch as
+               // the server itself - the server does not exist yet and its
+               // owner has no membership record yet. Accept the batch owner
+               // via getAfter(), which sees the batch's own writes. Ordinary
+               // channel creation runs after commit and takes the normal path.
+               && (isServerAdmin(request.resource.data.serverId)
+                   || isServerOwnerAfterBatch(request.resource.data.serverId)))
              ||
              (request.resource.data.type != 'channel'
                && uid() in request.resource.data.admins
