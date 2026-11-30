@@ -549,3 +549,83 @@ describe('list queries the app actually runs', () => {
     }
   });
 });
+
+describe('server creation is one atomic batch', () => {
+  /*
+   * `createServer` writes three documents in a single batch: the server, its
+   * first channel, and the owner's membership record.
+   *
+   * Inside a batch, get()/exists() see only COMMITTED state. So a rule that
+   * authorizes one of those documents with a get() on a sibling sees nothing
+   * there yet, denies, and - because a batch is atomic - takes the whole
+   * server creation down with it. That was a real bug: the channel create
+   * called isServerAdmin(), the server did not exist yet, and "create server"
+   * failed with "you don't have permission to do that".
+   *
+   * getAfter() is the batch-aware primitive; it sees the batch's own writes.
+   */
+  const channelBranch = () => {
+    // Slice from the channel arm to the `||` that closes it. Counting braces
+    // here is a trap (an earlier attempt false-matched), so anchor on the
+    // distinctive `type != 'channel'` opener of the sibling arm instead.
+    const from = rules.indexOf("request.resource.data.type == 'channel'");
+    expect(from, 'channel create arm not found').toBeGreaterThan(-1);
+    const to = rules.indexOf("request.resource.data.type != 'channel'", from);
+    expect(to, "channel create arm is not followed by its sibling").toBeGreaterThan(from);
+    return rules.slice(from, to);
+  };
+
+  it('authorizes the first channel via getAfter, not a committed-state get', () => {
+    const branch = channelBranch();
+    expect(branch).toMatch(/isServerOwnerAfterBatch\(/);
+    // ...and must not rely on the committed-state admin check alone, which
+    // would deny the very batch this exists to permit.
+    expect(branch).toMatch(/isServerAdmin\(/); // fallback kept
+    expect(branch).toMatch(/\|\|\s*isServerOwnerAfterBatch/);
+  });
+
+  it('scopes the batch escape hatch to the server owner', () => {
+    const helper = rules.slice(
+      rules.indexOf('function isServerOwnerAfterBatch'),
+      rules.indexOf('match /servers/{serverId} {'),
+    );
+    expect(helper).toMatch(/getAfter\(/);
+    // Only the uid the server document already names may use it.
+    expect(helper).toMatch(/data\.ownerId == uid\(\)/);
+    // It must not fall back to a committed-state read, which is exactly what
+    // returns nothing for a document being created in this batch.
+    expect(helper).not.toMatch(/\bget\(/);
+    expect(helper).not.toMatch(/\bexists\(/);
+  });
+
+  it('keeps the committed-state admin path for ordinary channel creation', () => {
+    // createChannel commits the server long before this rule runs, so real
+    // membership must still be the primary gate - the batch escape hatch is
+    // an addition, never a replacement.
+    expect(channelBranch()).toMatch(/isServerAdmin\(request\.resource\.data\.serverId\)/);
+  });
+
+  it('authorizes the owner membership record with getAfter as well', () => {
+    const from = rules.indexOf('match /members/{memberId} {');
+    expect(from).toBeGreaterThan(-1);
+    const members = rules.slice(from, rules.indexOf('match /invites/{code} {', from));
+    // The owner-bootstrap arm must see the uncommitted server document.
+    expect(members).toMatch(
+      /getAfter\(\/databases\/\$\(database\)\/documents\/servers\/\$\(serverId\)\)/,
+    );
+    expect(members).toMatch(/data\.ownerId == uid\(\)/);
+  });
+
+  it('writes all three documents in one batch', () => {
+    // If the client ever splits these into sequential writes the getAfter
+    // reasoning stops applying and the ordering must be re-checked.
+    const source = readFileSync(resolve(process.cwd(), 'src/lib/services/serverService.js'), 'utf8');
+    const fn = source.slice(source.indexOf('export async function createServer'));
+    const body = fn.slice(0, fn.indexOf('export async function createChannel'));
+    expect(body.match(/writeBatch\(db\)/g)).toHaveLength(1);
+    expect(body.match(/batch\.set\(/g)).toHaveLength(3);
+    expect(body.match(/batch\.commit\(\)/)).not.toBeNull();
+    // A batch.set on the channel BEFORE commit is what makes getAfter needed.
+    expect(body.indexOf('batch.set(channelDoc')).toBeLessThan(body.indexOf('batch.commit()'));
+  });
+});
