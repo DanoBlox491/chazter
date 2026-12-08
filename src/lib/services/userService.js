@@ -193,12 +193,20 @@ export async function updateUserProfile(uid, { displayName, bio, photoURL, usern
   batch.update(userRef(uid), patch);
   await batch.commit();
 
-  // Keep denormalised member cards in sync (rare operation, best effort).
-  syncProfileToConversations(uid, {
-    displayName: patch.displayName ?? profile.displayName,
-    username: patch.username ?? profile.username,
-    photoURL: patch.photoURL ?? profile.photoURL,
-  }).catch((error) => console.warn('[chazter] Profile sync skipped', error?.code));
+  // Only fan out when a field shown on member cards actually changed.
+  // Metadata-only writes (for example, recording a redeemed invite) should
+  // not trigger up to 60 extra conversation writes.
+  if (
+    patch.displayName !== undefined
+    || patch.username !== undefined
+    || patch.photoURL !== undefined
+  ) {
+    syncProfileToConversations(uid, {
+      displayName: patch.displayName ?? profile.displayName,
+      username: patch.username ?? profile.username,
+      photoURL: patch.photoURL ?? profile.photoURL,
+    }).catch((error) => console.warn('[chazter] Profile sync skipped', error?.code));
+  }
 
   return { ...profile, ...patch };
 }
