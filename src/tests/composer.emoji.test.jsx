@@ -49,8 +49,9 @@ describe('Composer emoji autocomplete', () => {
     await user.keyboard('{ArrowUp}');
     expect(options[0]).toHaveAttribute('aria-selected', 'true');
 
+    const selectedEmoji = options[1].querySelector('span').textContent;
     await user.keyboard('{ArrowDown}{Enter}');
-    expect(input).toHaveValue(expect.stringContaining(' '));
+    expect(input).toHaveValue(`${selectedEmoji} `);
     expect(screen.queryByRole('listbox', { name: 'Emoji suggestions' })).not.toBeInTheDocument();
   });
 
