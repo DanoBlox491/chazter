@@ -474,7 +474,7 @@ describe('authorization chain (would deny real work)', () => {
   it('never lists invites (a directory of keys to every server)', () => {
     const invitesMarker = rules.indexOf(' * Invites — no expiry, revocable');
     const invitesStart = rules.indexOf('match /invites/{code} {', invitesMarker);
-    const invitesEnd = rules.indexOf('/* ---------------------------------------------------------------- *\\n     * Conversations', invitesStart);
+    const invitesEnd = rules.indexOf('match /conversations/{conversationId} {', invitesStart);
     const invites = rules.slice(invitesStart, invitesEnd);
     expect(invites).not.toMatch(/allow list:/);
     expect(invites).toMatch(/allow get: if isSignedIn\(\);/);
