@@ -1457,7 +1457,7 @@
   .people__request-actions {
     width: 100%;
   }
-  .people__request-actions .button {
+  .people__request-actions .btn {
     flex: 1;
   }
 }
