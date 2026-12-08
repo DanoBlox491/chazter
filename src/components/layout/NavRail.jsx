@@ -11,14 +11,12 @@ import {
   UserRoundPlus,
   UserRoundSearch,
   CheckCheck,
-  LayoutGrid,
 } from 'lucide-react';
 import { BrandMark } from '../brand/Brand.jsx';
 import { Avatar } from '../ui/Avatar.jsx';
 import { IconButton } from '../ui/Button.jsx';
 import { Badge } from '../ui/Misc.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { useServers } from '../../hooks/useServers.js';
 import { useTheme } from '../../context/ThemeContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useWorkspace } from '../../context/NewChatContext.jsx';
@@ -36,7 +34,6 @@ export function NavRail() {
   const { user, signOutUser } = useAuth();
   const { isDark, toggleTheme, preference } = useTheme();
   const { totalUnread, openComposer } = useWorkspace();
-  const { servers } = useServers();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -66,7 +63,6 @@ export function NavRail() {
   const chatsActive = location.pathname === '/app' || location.pathname.startsWith('/app/c/');
   const settingsActive = location.pathname.startsWith('/app/settings');
   const peopleActive = location.pathname === '/app/people';
-  const serversActive = location.pathname === '/app/servers' || location.pathname.startsWith('/app/s/');
   const profileActive = location.pathname.startsWith('/app/u/');
 
   return (
@@ -101,37 +97,6 @@ export function NavRail() {
             </span>
             <span className="nav-rail__label">People</span>
           </NavLink>
-
-          <NavLink
-            to="/app/servers"
-            className={cx('nav-rail__item', serversActive && 'is-active')}
-            aria-label="Servers"
-            title="Servers"
-          >
-            <span className="nav-rail__icon">
-              <LayoutGrid size={21} strokeWidth={1.8} aria-hidden="true" />
-            </span>
-            <span className="nav-rail__label">Servers</span>
-          </NavLink>
-
-          {!serversActive && servers.length ? (
-            <div className="nav-rail__server-shortcuts" role="group" aria-label="Your servers">
-              {servers.map((server) => {
-                const active = location.pathname.startsWith(`/app/s/${server.id}/`);
-                return (
-                  <Link
-                    key={server.id}
-                    to={`/app/s/${server.id}`}
-                    className={cx('nav-rail__server-shortcut', active && 'is-active')}
-                    aria-label={server.name}
-                    title={server.name}
-                  >
-                    {String(server.name || 'S').slice(0, 2).toUpperCase()}
-                  </Link>
-                );
-              })}
-            </div>
-          ) : null}
 
           <button
             type="button"
@@ -249,10 +214,6 @@ export function NavRail() {
         <Link to="/app/people" className={cx('bottom-bar__item', peopleActive && 'is-active')}>
           <Users size={22} strokeWidth={1.8} aria-hidden="true" />
           <span>People</span>
-        </Link>
-        <Link to="/app/servers" className={cx('bottom-bar__item', serversActive && 'is-active')}>
-          <LayoutGrid size={22} strokeWidth={1.8} aria-hidden="true" />
-          <span>Servers</span>
         </Link>
         <button
           type="button"

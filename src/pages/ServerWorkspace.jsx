@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Compass, Plus, X } from 'lucide-react';
-import { Button } from '../components/ui/Button.jsx';
-import { AppLoading, ErrorState, EmptyState } from '../components/ui/States.jsx';
+import { X } from 'lucide-react';
+import { AppLoading, ErrorState } from '../components/ui/States.jsx';
 import { ServerSidebar } from '../components/servers/ServerSidebar.jsx';
 import { ChannelView } from '../components/servers/ChannelView.jsx';
 import { CreateServerDialog } from '../components/servers/CreateServerDialog.jsx';
@@ -117,27 +116,6 @@ export default function ServerWorkspace() {
     );
   }
 
-  if (!serverId) {
-    return (
-      <div className="server-workspace server-workspace--empty">
-        <ServerRail servers={servers} activeId={null} onCreate={() => setCreateOpen(true)} />
-        <div className="server-workspace__body">
-          <EmptyState
-            icon={Compass}
-            title="No server selected"
-            description="Pick a server from the rail, or create your own."
-            action={
-              <Button variant="solid" icon={Plus} onClick={() => setCreateOpen(true)}>
-                Create a server
-              </Button>
-            }
-          />
-          <CreateServerDialog open={createOpen} onClose={() => setCreateOpen(false)} />
-        </div>
-      </div>
-    );
-  }
-
   if (serverLoading) return <AppLoading />;
 
   if (serverError) {
@@ -163,7 +141,6 @@ export default function ServerWorkspace() {
 
   return (
     <div className={cx('server-workspace', sidebarOpen && 'is-sidebar-open')}>
-      <ServerRail servers={servers} activeId={serverId} onCreate={() => setCreateOpen(true)} />
 
       <div className={cx('server-workspace__sidebar', sidebarOpen && 'is-open')}>
         <button
@@ -210,35 +187,3 @@ export default function ServerWorkspace() {
   );
 }
 
-/**
- * The far-left rail: one button per server, plus a create button.
- */
-function ServerRail({ servers, activeId, onCreate }) {
-  const navigate = useNavigate();
-  return (
-    <nav className="server-rail" aria-label="Servers">
-      {servers.map((entry) => (
-        <button
-          key={entry.id}
-          type="button"
-          className={cx('server-rail__item', entry.id === activeId && 'is-active')}
-          onClick={() => navigate(`/app/s/${entry.id}`)}
-          title={entry.name}
-          aria-label={entry.name}
-          aria-current={entry.id === activeId ? 'page' : undefined}
-        >
-          {entry.name.slice(0, 2).toUpperCase()}
-        </button>
-      ))}
-      <button
-        type="button"
-        className="server-rail__add"
-        onClick={onCreate}
-        aria-label="Create a server"
-        title="Create a server"
-      >
-        <Plus size={17} />
-      </button>
-    </nav>
-  );
-}

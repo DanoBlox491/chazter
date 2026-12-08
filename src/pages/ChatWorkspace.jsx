@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { MessageCirclePlus, Search, Sparkles } from 'lucide-react';
+import { MessageCirclePlus, Search, Sparkles, Plus, Server as ServerIcon } from 'lucide-react';
 import { ConversationList } from '../components/chat/ConversationList.jsx';
 import { NewChatModal } from '../components/chat/NewChatModal.jsx';
 import { EmptyState, ListSkeleton, ErrorState } from '../components/ui/States.jsx';
@@ -9,6 +9,9 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useWorkspace } from '../context/NewChatContext.jsx';
 import { cx } from '../lib/utils/general.js';
 import { conversationErrorCopy } from '../lib/utils/conversationError.js';
+import { useServers } from '../hooks/useServers.js';
+import { CreateServerDialog } from '../components/servers/CreateServerDialog.jsx';
+import { Avatar } from '../components/ui/Avatar.jsx';
 
 const ChatWindow = lazy(() => import('../components/chat/ChatWindow.jsx'));
 const PeopleDirectory = lazy(() => import('../components/people/PeopleDirectory.jsx'));
@@ -24,6 +27,7 @@ const PeopleDirectory = lazy(() => import('../components/people/PeopleDirectory.
  */
 export function ChatWorkspace() {
   const { uid } = useAuth();
+  const { servers, loading: serversLoading } = useServers();
   const { conversations, loading, error, openComposer, composerOpen, newChatMode, closeComposer, openPalette } =
     useWorkspace();
   const { conversationId } = useParams();
@@ -31,6 +35,7 @@ export function ChatWorkspace() {
   const location = useLocation();
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
+  const [createServerOpen, setCreateServerOpen] = useState(false);
 
   const isPeopleRoute = location.pathname.endsWith('/people');
   const isPaneOpen = Boolean(conversationId) || isPeopleRoute;
@@ -89,7 +94,7 @@ export function ChatWorkspace() {
                     icon={MessageCirclePlus}
                     onClick={() => openComposer('direct')}
                   >
-                    New
+                    New chat
                   </Button>
                 </div>
               </div>
@@ -176,12 +181,60 @@ export function ChatWorkspace() {
                   }
                 />
               ) : (
-                <ConversationList
-                  conversations={filtered}
-                  uid={uid}
-                  activeId={conversationId}
-                  onSelect={(id) => navigate(`/app/c/${id}`)}
-                />
+                <div className="unified-inbox">
+                  <section className="unified-inbox__section" aria-label="Direct messages and groups">
+                    <div className="unified-inbox__section-head">
+                      <span>Messages</span>
+                    </div>
+                    {filtered.length ? (
+                      <ConversationList
+                        conversations={filtered}
+                        uid={uid}
+                        activeId={conversationId}
+                        onSelect={(id) => navigate(`/app/c/${id}`)}
+                      />
+                    ) : (
+                      <p className="unified-inbox__empty">No matching conversations</p>
+                    )}
+                  </section>
+                  <section className="unified-inbox__section" aria-label="Your servers">
+                    <div className="unified-inbox__section-head">
+                      <span>Servers</span>
+                      <button
+                        type="button"
+                        className="unified-inbox__add"
+                        onClick={() => setCreateServerOpen(true)}
+                        aria-label="Create a server"
+                        title="Create a server"
+                      >
+                        <Plus size={15} />
+                      </button>
+                    </div>
+                    {serversLoading ? (
+                      <p className="unified-inbox__empty">Loading servers…</p>
+                    ) : servers.length ? (
+                      <ul className="unified-inbox__servers">
+                        {servers.map((server) => (
+                          <li key={server.id}>
+                            <button
+                              type="button"
+                              className={cx('unified-inbox__server', location.pathname.startsWith(`/app/s/${server.id}`) && 'is-active')}
+                              onClick={() => navigate(`/app/s/${server.id}`)}
+                              aria-current={location.pathname.startsWith(`/app/s/${server.id}`) ? 'page' : undefined}
+                            >
+                              <Avatar name={server.name} size={34} square />
+                              <span className="truncate">{server.name}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <button type="button" className="unified-inbox__create" onClick={() => setCreateServerOpen(true)}>
+                        <Plus size={15} /> Create your first server
+                      </button>
+                    )}
+                  </section>
+                </div>
               )}
             </div>
           </section>
@@ -213,6 +266,7 @@ export function ChatWorkspace() {
       </div>
 
       <NewChatModal open={composerOpen} onClose={closeComposer} initialMode={newChatMode} />
+      <CreateServerDialog open={createServerOpen} onClose={() => setCreateServerOpen(false)} />
     </>
   );
 }

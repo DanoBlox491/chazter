@@ -50,7 +50,7 @@ export function AppRoutes() {
             <Route path="s/:serverId" element={<ServerWorkspace />} />
             <Route path="s/:serverId/c/:channelId" element={<ServerWorkspace />} />
             <Route path="s/:serverId/settings" element={<ServerWorkspace />} />
-            <Route path="servers" element={<ServerWorkspace />} />
+            <Route path="servers" element={<Navigate to="/app" replace />} />
             <Route path="settings/*" element={<SettingsPage />} />
           </Route>
         </Route>
