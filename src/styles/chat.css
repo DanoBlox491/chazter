@@ -1361,3 +1361,17 @@
   flex: 1;
   min-width: 0;
 }
+
+
+/* Keyboard-selected emoji autocomplete option */
+.emoji-pop--autocomplete button.is-active,
+.emoji-pop--autocomplete button[aria-selected='true'] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+  outline: 1px solid var(--accent-border);
+}
+
+.emoji-pop--autocomplete button.is-active small,
+.emoji-pop--autocomplete button[aria-selected='true'] small {
+  color: var(--accent-text);
+}
