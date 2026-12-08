@@ -687,6 +687,13 @@
   text-align: left;
 }
 
+.emoji-pop--autocomplete button.is-active,
+.emoji-pop--autocomplete button[aria-selected='true'] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+  outline: 1px solid var(--accent-border);
+}
+
 .composer__field {
   flex: 1;
   min-width: 0;
