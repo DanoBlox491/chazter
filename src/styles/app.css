@@ -2736,6 +2736,6 @@
 .profile-hero__actions {
   flex-wrap: wrap;
 }
-.profile-hero__actions .button {
+.profile-hero__actions .btn {
   min-width: 132px;
 }
