@@ -437,7 +437,7 @@ describe('authorization chain (would deny real work)', () => {
 
   it('authorises a channel self-join from the user profile, not a missing member doc', () => {
     const update = rules.slice(
-      rules.indexOf('allow update: if isMember(conversationId)'),
+      rules.indexOf('allow update: if isSignedIn()'),
       rules.indexOf('/* ---------------------------- messages'),
     );
     // Reading the server member record here would always fail: this very
@@ -448,7 +448,7 @@ describe('authorization chain (would deny real work)', () => {
 
   it('supports group invites, which had no self-add branch at all', () => {
     const update = rules.slice(
-      rules.indexOf('allow update: if isMember(conversationId)'),
+      rules.indexOf('allow update: if isSignedIn()'),
       rules.indexOf('/* ---------------------------- messages'),
     );
     expect(update).toMatch(/isUsableGroupInvite\(/);
@@ -456,7 +456,7 @@ describe('authorization chain (would deny real work)', () => {
 
   it('permits the join write to touch only what a join needs', () => {
     const update = rules.slice(
-      rules.indexOf('allow update: if isMember(conversationId)'),
+      rules.indexOf('allow update: if isSignedIn()'),
       rules.indexOf('/* ---------------------------- messages'),
     );
     expect(update).toMatch(/affectedKeys\(\)\s*\.hasOnly\(\['memberIds', 'members', 'unreadCounts'/s);
