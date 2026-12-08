@@ -612,6 +612,20 @@ service cloud.firestore {
                    get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
                    conversationId))
         )
+        // A former private-chat participant may only rejoin the existing pair:
+        // one other participant must still be present, and no other fields may
+        // be changed by this rejoin operation.
+        && (
+          uid() in resource.data.memberIds
+          || (resource.data.type == 'private'
+              && uid() in resource.data.admins
+              && resource.data.memberIds.size() == 1
+              && request.resource.data.memberIds.size() == 2
+              && request.resource.data.memberIds.toSet()
+                   == resource.data.memberIds.toSet().union([uid()].toSet())
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['memberIds', 'members', 'unreadCounts', 'lastReadAt', 'updatedAt']))
+        )
         // Immutable identity fields.
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.type == resource.data.type
@@ -625,9 +639,17 @@ service cloud.firestore {
         // self-leave branch below would otherwise permit.
         && (
              request.resource.data.memberIds == resource.data.memberIds
-             || (uid() in resource.data.admins
+             || (resource.data.type != 'private'
+                 && uid() in resource.data.admins
                  && uid() in request.resource.data.memberIds
                  && request.resource.data.memberIds.size() >= 2)
+             || (resource.data.type == 'private'
+                 && uid() in resource.data.admins
+                 && !(uid() in resource.data.memberIds)
+                 && resource.data.memberIds.size() == 1
+                 && request.resource.data.memberIds.size() == 2
+                 && request.resource.data.memberIds.toSet()
+                      == resource.data.memberIds.toSet().union([uid()].toSet()))
              || (!(uid() in request.resource.data.memberIds)
                  && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
                  && request.resource.data.memberIds.toSet().difference(resource.data.memberIds.toSet()).size() == 0)
@@ -677,6 +699,10 @@ service cloud.firestore {
              request.resource.data.admins == resource.data.admins
              || uid() in resource.data.admins
            )
+        // For private chats, admins is the immutable original participant pair;
+        // it must never be edited to grant a third person rejoin access.
+        && (resource.data.type != 'private'
+            || request.resource.data.admins == resource.data.admins)
         // The creator's admin flag can never be removed by anyone else.
         && (
              request.resource.data.createdBy != uid()
