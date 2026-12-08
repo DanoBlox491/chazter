@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Composer } from '../components/chat/Composer.jsx';
 
@@ -18,7 +18,7 @@ describe('Composer emoji autocomplete', () => {
     await user.type(input, 'hello :fire');
 
     expect(screen.getByRole('listbox', { name: 'Emoji suggestions' })).toBeInTheDocument();
-    await user.click(screen.getByRole('option', { name: /🔥\s*:fire:/i }));
+    await user.click(screen.getByRole('option', { name: /🔥\\s*:fire:/i }));
 
     expect(input).toHaveValue('hello 🔥 ');
     expect(screen.queryByRole('listbox', { name: 'Emoji suggestions' })).not.toBeInTheDocument();
@@ -29,14 +29,24 @@ describe('Composer emoji autocomplete', () => {
     render(<Composer conversationId="c3" onSend={vi.fn()} />);
     const input = screen.getByRole('textbox', { name: 'Message' });
     await user.type(input, ':s');
-    const options = screen.getAllByRole('option');
-    expect(options.length).toBeGreaterThan(1);
-    const firstEmoji = options[0].querySelector('span')?.textContent;
-    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+
+    const firstOption = screen.getAllByRole('option')[0];
+    const firstEmoji = firstOption.querySelector('span')?.textContent;
+    expect(firstOption).toHaveAttribute('aria-selected', 'true');
+
     await user.keyboard('{ArrowDown}');
-    expect(options[0]).toHaveAttribute('aria-selected', 'false');
-    expect(options[1]).toHaveAttribute('aria-selected', 'true');
-    await user.keyboard('{ArrowUp}{Enter}');
+    await waitFor(() => {
+      const options = screen.getAllByRole('option');
+      expect(options[0]).toHaveAttribute('aria-selected', 'false');
+      expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    await user.keyboard('{ArrowUp}');
+    await waitFor(() => {
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    await user.keyboard('{Enter}');
     expect(input).toHaveValue(`${firstEmoji} `);
     expect(screen.queryByRole('listbox', { name: 'Emoji suggestions' })).not.toBeInTheDocument();
   });
@@ -46,6 +56,6 @@ describe('Composer emoji autocomplete', () => {
     render(<Composer conversationId="c2" onSend={vi.fn()} />);
 
     await user.type(screen.getByRole('textbox', { name: 'Message' }), ':smile');
-    expect(screen.getByRole('option', { name: /😄\s*:smile:/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /😄\\s*:smile:/i })).toBeInTheDocument();
   });
 });
