@@ -1,264 +1,270 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCheck, ImageIcon, Lock, Moon, Search, Sun, Users, Zap } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  AudioLines,
+  Check,
+  CheckCheck,
+  Command,
+  Image as ImageIcon,
+  LockKeyhole,
+  MessageCircle,
+  Moon,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Users,
+  Zap,
+} from 'lucide-react';
 import { BrandLockup, BrandMark } from '../components/brand/Brand.jsx';
-import { IconButton } from '../components/ui/Button.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 
 const FEATURES = [
   {
     icon: Zap,
-    title: 'Real-time, always',
-    body: 'Messages arrive instantly, typing cues land as you type, and read receipts close the loop.',
+    number: '01',
+    title: 'Instant by nature',
+    body: 'Live conversations, typing signals and read receipts keep every moment in sync.',
   },
   {
     icon: Users,
-    title: 'Small groups, done right',
-    body: 'Create a circle for the people who matter. Admins can add, promote or remove — cleanly.',
+    number: '02',
+    title: 'Your people, together',
+    body: 'Private one-to-one chats and focused group spaces, with clear member controls.',
   },
   {
     icon: Search,
-    title: 'Find any word',
-    body: 'Search inside a conversation and jump straight back to the message you were thinking of.',
+    number: '03',
+    title: 'Find the signal',
+    body: 'Search conversations and get back to the message that matters without the scroll.',
   },
   {
     icon: ImageIcon,
-    title: 'Share the moment',
-    body: 'Send photos inline with previews, captions and progress — no context lost.',
+    number: '04',
+    title: 'Share more than words',
+    body: 'Send images with previews and keep the context right where the conversation lives.',
   },
   {
-    icon: CheckCheck,
-    title: 'Know it was read',
-    body: 'Live unread counts in your inbox and precise double-tick receipts in every chat.',
+    icon: ShieldCheck,
+    number: '05',
+    title: 'Private by design',
+    body: 'Firebase Authentication and membership-aware Firestore rules protect chat access.',
   },
   {
-    icon: Lock,
-    title: 'Private by architecture',
-    body: 'Firestore rules verify membership on every read and write. Only members can see a chat.',
+    icon: AudioLines,
+    number: '06',
+    title: 'A quieter space',
+    body: 'No ads, no noisy feed and no algorithm deciding what deserves your attention.',
   },
 ];
 
-/** Public marketing page — also the app's fallback route. */
+const PREVIEW_CHATS = [
+  { initials: 'MK', name: 'Mira K.', message: 'That idea is actually brilliant.', time: 'now', tone: 'mint', active: true },
+  { initials: 'DS', name: 'Design squad', message: 'You: sent the new version', time: '2m', tone: 'violet' },
+  { initials: 'AR', name: 'Arjun R.', message: 'See you after class 👋', time: '18m', tone: 'blue' },
+];
+
 export function LandingPage() {
   const { isDark, toggleTheme } = useTheme();
 
   useEffect(() => {
-    document.title = 'Chazter — conversations, considered';
+    document.title = 'Chazter — your conversations, in sync';
   }, []);
 
   return (
-    <div className="landing">
-      <div className="ambient" aria-hidden="true" />
+    <div className="landing landing--future">
+      <div className="future-grid" aria-hidden="true" />
+      <div className="future-orb future-orb--one" aria-hidden="true" />
+      <div className="future-orb future-orb--two" aria-hidden="true" />
 
-      <header className="landing__nav">
-        <BrandLockup size={32} />
-        <nav className="landing__nav-links" aria-label="Primary">
-          <a href="#features">Features</a>
+      <header className="future-nav">
+        <Link to="/" className="future-brand" aria-label="Chazter home">
+          <BrandLockup size={34} />
+        </Link>
+        <nav className="future-nav__links" aria-label="Main navigation">
+          <a href="#features">Platform</a>
           <a href="#privacy">Privacy</a>
         </nav>
-        <div className="landing__nav-actions">
-          <IconButton
-            icon={isDark ? Sun : Moon}
-            label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+        <div className="future-nav__actions">
+          <button
+            className="future-icon-button"
+            type="button"
             onClick={toggleTheme}
-          />
-          <Link to="/signin" className="btn btn--ghost btn--sm">
-            <span className="btn__label">Sign in</span>
-          </Link>
-          <Link to="/signup" className="btn btn--solid btn--sm landing__cta">
-            <span className="btn__label">Get started</span>
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={isDark ? 'Light mode' : 'Dark mode'}
+          >
+            {isDark ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <Link to="/signin" className="future-signin">Log in</Link>
+          <Link to="/signup" className="future-button future-button--small">
+            Get started <ArrowUpRight size={15} />
           </Link>
         </div>
       </header>
 
       <main>
-        <section className="hero">
-          <div className="hero__copy page-fade">
-            <span className="hero__pill">
-              <span className="hero__pill-dot" aria-hidden="true" />
-              A calmer place to message
-            </span>
-            <h1 className="hero__title display">
-              Conversations,
+        <section className="future-hero">
+          <div className="future-hero__copy">
+            <div className="future-kicker">
+              <span className="future-kicker__pulse" />
+              <Sparkles size={13} />
+              A new signal for staying close
+            </div>
+            <h1>
+              Less noise.
               <br />
-              <em>considered.</em>
+              <span>More connection.</span>
             </h1>
-            <p className="hero__lede">
-              Chazter is a modern messaging platform for the conversations that deserve your
-              attention. Real-time, private, and beautiful on every screen.
+            <p className="future-hero__lede">
+              Your conversations deserve a space that feels as good as it works.
+              Meet Chazter — real-time messaging, thoughtfully redesigned.
             </p>
-            <div className="hero__actions">
-              <Link to="/signup" className="btn btn--solid btn--lg">
-                <span className="btn__label">Create your account</span>
-                <ArrowRight size={17} className="btn__icon" aria-hidden="true" />
+            <div className="future-hero__actions">
+              <Link to="/signup" className="future-button">
+                Create your space <ArrowRight size={17} />
               </Link>
-              <Link to="/signin" className="btn btn--outline btn--lg">
-                <span className="btn__label">I already have one</span>
+              <Link to="/signin" className="future-text-link">
+                I already have an account <ArrowUpRight size={15} />
               </Link>
             </div>
-            <dl className="hero__stats">
-              <div>
-                <dt>Two ways in</dt>
-                <dd>Google or CHAZTER account</dd>
+            <div className="future-proof">
+              <div className="future-proof__avatars" aria-hidden="true">
+                <span>M</span><span>A</span><span>J</span><span>+</span>
               </div>
               <div>
-                <dt>Zero noise</dt>
-                <dd>No ads, no feeds</dd>
+                <strong>Made for your circle</strong>
+                <small>Private chats. Real people. No feed.</small>
               </div>
-              <div>
-                <dt>Every device</dt>
-                <dd>Responsive by default</dd>
+              <div className="future-proof__divider" />
+              <div className="future-proof__secure">
+                <LockKeyhole size={15} />
+                <span>Privacy-first</span>
               </div>
-            </dl>
+            </div>
           </div>
 
-          <div className="hero__art" aria-hidden="true">
-            <div className="hero__glow" />
-            <div className="mockapp">
-              <div className="mockapp__rail">
-                <BrandMark size={26} />
-                <span className="mockapp__rail-dot is-active" />
-                <span className="mockapp__rail-dot" />
-                <span className="mockapp__rail-dot" />
-                <span className="mockapp__rail-spacer" />
-                <span className="mockapp__me">AR</span>
+          <div className="future-stage" aria-label="Preview of the Chazter messaging interface">
+            <div className="future-stage__halo" />
+            <div className="future-orbit future-orbit--a" />
+            <div className="future-orbit future-orbit--b" />
+            <div className="future-float future-float--top">
+              <span className="future-float__icon"><Zap size={14} /></span>
+              <span><strong>Live sync</strong><small>Everything in real time</small></span>
+              <span className="future-live-dot" />
+            </div>
+            <div className="future-window">
+              <div className="future-window__top">
+                <div className="future-window__lights"><i /><i /><i /></div>
+                <div className="future-window__address"><LockKeyhole size={10} /> app.chazter</div>
+                <div className="future-window__menu"><Command size={13} /></div>
               </div>
-              <div className="mockapp__list">
-                <div className="mockapp__search">
-                  <Search size={13} />
-                  <span>Search people and chats</span>
-                </div>
-                {[
-                  { name: 'Amara Reyes', text: 'Booked it. I’ll bring the prints.', time: '10:04', active: true, tone: 'coral' },
-                  { name: 'Design Circle', text: 'Ravi: the palette works 🔥', time: '09:12', tone: 'plum' },
-                  { name: 'Jonah Park', text: 'Sent you the notes', time: 'Yest.', tone: 'sky' },
-                  { name: 'Studio Ops', text: 'Ada: Thursday works', time: 'Yest.', tone: 'amber' },
-                ].map((row) => (
-                  <div key={row.name} className={`mockapp__row ${row.active ? 'is-active' : ''}`}>
-                    <span className={`mockapp__avatar avatar--${row.tone}`}>{row.name.slice(0, 2).toUpperCase()}</span>
-                    <span className="mockapp__row-text">
-                      <span className="mockapp__row-top">
-                        <strong>{row.name}</strong>
-                        <small>{row.time}</small>
+              <div className="future-app">
+                <aside className="future-rail">
+                  <div className="future-rail__logo"><BrandMark size={25} /></div>
+                  <span className="future-rail__item is-active"><MessageCircle size={17} /></span>
+                  <span className="future-rail__item"><Users size={17} /></span>
+                  <span className="future-rail__item"><Search size={17} /></span>
+                  <span className="future-rail__spacer" />
+                  <span className="future-rail__profile">D</span>
+                </aside>
+                <section className="future-inbox">
+                  <div className="future-inbox__heading">
+                    <div><small>YOUR SPACE</small><h3>Messages<span>03</span></h3></div>
+                    <span className="future-compose"><ArrowUpRight size={15} /></span>
+                  </div>
+                  <div className="future-search"><Search size={13} /><span>Find a conversation</span><kbd>/</kbd></div>
+                  <div className="future-inbox__label">RECENT</div>
+                  {PREVIEW_CHATS.map((chat) => (
+                    <div className={`future-chat-row ${chat.active ? 'is-active' : ''}`} key={chat.name}>
+                      <span className={`future-avatar future-avatar--${chat.tone}`}>{chat.initials}</span>
+                      <span className="future-chat-row__body">
+                        <span className="future-chat-row__top"><strong>{chat.name}</strong><small>{chat.time}</small></span>
+                        <span className="future-chat-row__message">{chat.message}</span>
                       </span>
-                      <span className="mockapp__row-preview">{row.text}</span>
-                    </span>
+                      {chat.active && <i className="future-chat-row__unread" />}
+                    </div>
+                  ))}
+                </section>
+                <section className="future-conversation">
+                  <div className="future-conversation__head">
+                    <span className="future-avatar future-avatar--mint">MK</span>
+                    <span><strong>Mira K.</strong><small><i /> Online now</small></span>
+                    <span className="future-conversation__more">•••</span>
                   </div>
-                ))}
+                  <div className="future-date"><span /> TODAY <span /></div>
+                  <div className="future-message future-message--in">Hey! Did you see the new Chazter space?</div>
+                  <div className="future-message future-message--out">Just opened it. The flow feels so clean.</div>
+                  <div className="future-message future-message--in">Right? Finally a place without all the noise ✨</div>
+                  <div className="future-typing"><i /><i /><i /><span>Mira is typing</span></div>
+                  <div className="future-composer"><span>Write something...</span><span className="future-composer__send"><ArrowUpRight size={14} /></span></div>
+                  <div className="future-delivered"><CheckCheck size={11} /> Delivered securely</div>
+                </section>
               </div>
-              <div className="mockapp__chat">
-                <div className="mockapp__chat-head">
-                  <span className="mockapp__avatar avatar--coral">AR</span>
-                  <span>
-                    <strong>Amara Reyes</strong>
-                    <small>
-                      <span className="mockapp__online" /> online now
-                    </small>
-                  </span>
-                </div>
-                <div className="mockapp__chat-body">
-                  <div className="mockapp__bubble is-in">
-                    The studio is free on Thursday — shall we take it?
-                    <small>10:02</small>
-                  </div>
-                  <div className="mockapp__bubble is-out">
-                    Booked it. I’ll bring the prints.
-                    <small>
-                      10:04 <CheckCheck size={11} />
-                    </small>
-                  </div>
-                  <div className="mockapp__bubble is-in">
-                    Perfect — see you at nine?
-                    <small>10:05</small>
-                  </div>
-                  <div className="mockapp__typing">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                </div>
-                <div className="mockapp__composer">
-                  <span>Write a message…</span>
-                  <span className="mockapp__send">
-                    <ArrowRight size={13} />
-                  </span>
-                </div>
-              </div>
+            </div>
+            <div className="future-float future-float--bottom">
+              <span className="future-float__check"><Check size={14} /></span>
+              <span><strong>Your space, your rules</strong><small>Membership checked on every request</small></span>
             </div>
           </div>
         </section>
 
-        <section className="features" id="features">
-          <div className="features__head">
-            <span className="eyebrow">Everything you need</span>
-            <h2 className="display">
-              Built for <em>real</em> conversations
-            </h2>
-            <p>No bloat, no algorithm. Just the features a good chat needs — executed with care.</p>
+        <section className="future-marquee" aria-label="Chazter features">
+          <span>REAL-TIME MESSAGING</span><i />
+          <span>PRIVATE BY DESIGN</span><i />
+          <span>MADE FOR YOUR PEOPLE</span><i />
+          <span>NO FEED. NO NOISE.</span>
+        </section>
+
+        <section className="future-features" id="features">
+          <div className="future-section-heading">
+            <div><span className="future-eyebrow">THE CHAZTER EXPERIENCE / 01</span><h2>Everything clicks.<br /><em>Nothing gets in the way.</em></h2></div>
+            <p>All the essentials for better conversations, wrapped in an interface that stays out of your way.</p>
           </div>
-          <div className="features__grid">
-            {FEATURES.map(({ icon: Icon, title, body }) => (
-              <article className="feature-card" key={title}>
-                <span className="feature-card__icon" aria-hidden="true">
-                  <Icon size={20} strokeWidth={1.7} />
-                </span>
+          <div className="future-feature-grid">
+            {FEATURES.map(({ icon: Icon, number, title, body }) => (
+              <article className="future-feature" key={number}>
+                <div className="future-feature__top"><span><Icon size={19} /></span><small>{number}</small></div>
                 <h3>{title}</h3>
                 <p>{body}</p>
+                <div className="future-feature__line" />
               </article>
             ))}
           </div>
         </section>
 
-        <section className="privacy" id="privacy">
-          <div className="privacy__card">
-            <div>
-              <span className="eyebrow">Privacy</span>
-              <h2 className="display">
-                Your chat is <em>yours</em>.
-              </h2>
-              <p>
-                Chazter is built on Firebase Authentication and Cloud Firestore with strict
-                security rules: reads and writes are only allowed for verified members of a
-                conversation. Passwords are never stored by us — Firebase handles them with
-                industry-standard hashing.
-              </p>
-            </div>
-            <ul className="privacy__list">
-              <li>
-                <CheckCheck size={16} aria-hidden="true" /> Membership checked server-side
-              </li>
-              <li>
-                <CheckCheck size={16} aria-hidden="true" /> Usernames protected from duplicates
-              </li>
-              <li>
-                <CheckCheck size={16} aria-hidden="true" /> Profiles editable only by their owner
-              </li>
-              <li>
-                <CheckCheck size={16} aria-hidden="true" /> No admin credentials in the client
-              </li>
-            </ul>
+        <section className="future-privacy" id="privacy">
+          <div className="future-privacy__symbol"><ShieldCheck size={30} /></div>
+          <div className="future-privacy__copy">
+            <span className="future-eyebrow">THE FOUNDATION / 02</span>
+            <h2>Your conversations<br /><em>stay yours.</em></h2>
+            <p>Chazter uses Firebase Authentication and Cloud Firestore. Access is controlled by security rules, with conversation membership checked by the database — not just by the interface.</p>
+          </div>
+          <div className="future-privacy__checks">
+            <div><Check size={15} /> Member-only conversations</div>
+            <div><Check size={15} /> Owner-controlled profiles</div>
+            <div><Check size={15} /> Protected username claims</div>
+            <div><Check size={15} /> No admin keys in the browser</div>
           </div>
         </section>
 
-        <section className="closing">
-          <h2 className="display">
-            Ready when <em>you</em> are.
-          </h2>
-          <p>Create your account in under a minute. Bring a friend.</p>
-          <div className="hero__actions">
-            <Link to="/signup" className="btn btn--solid btn--lg">
-              <span className="btn__label">Get started free</span>
-            </Link>
-          </div>
+        <section className="future-cta">
+          <div className="future-cta__glow" />
+          <span className="future-eyebrow">YOUR NEXT CONVERSATION STARTS HERE</span>
+          <h2>Make room for<br /><em>what matters.</em></h2>
+          <p>Bring your people. The rest is just conversation.</p>
+          <Link to="/signup" className="future-button">Join Chazter <ArrowRight size={17} /></Link>
+          <ArrowDownRight className="future-cta__arrow" size={44} />
         </section>
       </main>
 
-      <footer className="landing__footer">
-        <BrandLockup size={24} />
-        <p>© {new Date().getFullYear()} Chazter. Conversations, considered.</p>
-        <Link to="/signin" className="landing__footer-link">
-          Sign in
-        </Link>
+      <footer className="future-footer">
+        <BrandLockup size={27} />
+        <span>© {new Date().getFullYear()} CHAZTER</span>
+        <span>Built for real connection.</span>
+        <Link to="/signin">Log in <ArrowUpRight size={13} /></Link>
       </footer>
     </div>
   );
