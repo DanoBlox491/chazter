@@ -409,16 +409,19 @@ export async function joinViaInvite(code, profile) {
 
 async function joinServerViaInvite(invite, profile) {
   const serverId = invite.targetId;
+
+  // Store the redeemed code before reading the private server document. The
+  // Firestore get rule uses this verified, unrevoked invite to authorise the
+  // one-document preview needed to discover the server's channel IDs.
+  await recordRedeemedInvite(profile.uid, invite.code);
   const server = await getServer(serverId);
   if (!server) throw new AppError('server-not-found', 'That server no longer exists.');
 
-  const existing = await getServerMembership(serverId, profile.uid);
-  if (existing) return { serverId, channelId: server.channelIds?.[0] || null, alreadyMember: true };
-
-  // Record the invite on the user's own profile FIRST. The rules read this
-  // field to authorise the self-join, so it has to be committed before the
-  // channel/membership writes that depend on it.
-  await recordRedeemedInvite(profile.uid, invite.code);
+  // The server document already contains the authoritative member ID list;
+  // reading /members/{uid} here would be denied to a not-yet-member.
+  if (server.memberIds?.includes(profile.uid)) {
+    return { serverId, channelId: server.channelIds?.[0] || null, alreadyMember: true };
+  }
 
   const channelIds = server.channelIds || [];
   const batch = writeBatch(db);
@@ -456,6 +459,9 @@ async function joinServerViaInvite(invite, profile) {
 }
 
 async function joinGroupViaInvite(invite, profile) {
+  // As with server invites, persist the code before reading the private group
+  // document; Firestore rules permit that single get only for this live invite.
+  await recordRedeemedInvite(profile.uid, invite.code);
   const conversationRef = convRef(invite.targetId);
   const snap = await getDoc(conversationRef);
   if (!snap.exists()) throw new AppError('conversation-not-found', 'That group no longer exists.');
@@ -463,7 +469,6 @@ async function joinGroupViaInvite(invite, profile) {
   if (data.memberIds?.includes(profile.uid)) {
     return { conversationId: invite.targetId, alreadyMember: true };
   }
-  await recordRedeemedInvite(profile.uid, invite.code);
   if ((data.memberIds?.length || 0) >= 64) {
     throw new AppError('group-full', 'That group is full.');
   }

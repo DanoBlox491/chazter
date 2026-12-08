@@ -250,15 +250,15 @@ service cloud.firestore {
     }
 
     match /servers/{serverId} {
-      // Only members may see a server. Invite previews deliberately do NOT
-      // expose server data: the join screen shows the name from the invite
-      // document alone, so an invite cannot be used to enumerate a server.
-      //
-      // This reads `resource.data` rather than calling isServerMember(): for a
-      // list query, a `get()` on the document being listed is both redundant
-      // and a per-document billed read. `memberIds` is exactly what the
-      // inbox query filters on, so Firestore can prove the query is safe.
-      allow read: if isSignedIn() && uid() in resource.data.memberIds;
+      // Members may list/read their servers. A non-member holding a live
+      // server invite may get only the exact target document needed to join;
+      // list queries remain member-only and cannot enumerate servers.
+      allow get: if isSignedIn()
+        && (uid() in resource.data.memberIds
+            || isUsableServerInvite(
+                 get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                 serverId));
+      allow list: if isSignedIn() && uid() in resource.data.memberIds;
 
       // Create: you are the owner and the sole initial member.
       allow create: if isSignedIn()
@@ -292,6 +292,9 @@ service cloud.firestore {
           // and bumping memberCount by one.
           (
             clientAddsOnlySelf(resource.data.memberIds, request.resource.data.memberIds)
+            && isUsableServerInvite(
+                 get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                 serverId)
             && request.resource.data.ownerId == resource.data.ownerId
             && request.resource.data.name == resource.data.name
             && request.resource.data.channelIds == resource.data.channelIds
@@ -464,7 +467,15 @@ service cloud.firestore {
       // `resource.data.memberIds` is exactly what the query filters on, so the
       // query is provably safe, needs no extra reads, and subcollection rules
       // keep using isMember() for single-document access.
-      allow read: if isSignedIn() && uid() in resource.data.memberIds;
+      // Members can read/list conversations. A user with a live group invite
+      // may get only that invite's target document so the join flow can add
+      // them; the message subcollection still requires membership.
+      allow get: if isSignedIn()
+        && (uid() in resource.data.memberIds
+            || isUsableGroupInvite(
+                 get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                 conversationId));
+      allow list: if isSignedIn() && uid() in resource.data.memberIds;
 
       // Creating a conversation: you must be a member and an admin of what
       // you create. Private chats have exactly two members; groups have 1+
@@ -512,7 +523,21 @@ service cloud.firestore {
       // archive, typing markers, lastMessage). Structural changes are the only
       // ones that need privilege checks, and those are expressed as explicit
       // "unchanged OR privileged action" clauses below.
-      allow update: if isMember(conversationId)
+      // Existing members may update ordinary conversation state. A
+      // non-member may enter only through a matching, live invite; the
+      // membership-diff checks below constrain that write to adding themself.
+      allow update: if isSignedIn()
+        && (
+          isMember(conversationId)
+          || (resource.data.type == 'channel'
+              && isUsableServerInvite(
+                   get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                   resource.data.serverId))
+          || (resource.data.type == 'group'
+              && isUsableGroupInvite(
+                   get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                   conversationId))
+        )
         // Immutable identity fields.
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.type == resource.data.type
@@ -554,6 +579,8 @@ service cloud.firestore {
                  && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
                  && request.resource.data.memberIds.toSet()
                       == resource.data.memberIds.toSet().union([uid()].toSet())
+                 && request.resource.data.diff(resource.data).affectedKeys()
+                      .hasOnly(['memberIds', 'members', 'unreadCounts', 'lastReadAt', 'updatedAt'])
                  && isUsableGroupInvite(
                       get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
                       conversationId))

@@ -110,6 +110,7 @@ export function AuthProvider({ children }) {
         uid: firebaseUser.uid,
         username,
         displayName,
+        email: firebaseUser.email || '',
         bio,
         photoURL: photoURL || onboardingDefaults(firebaseUser).photoURL,
         provider,

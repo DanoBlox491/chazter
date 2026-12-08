@@ -320,7 +320,8 @@ describe('server rules', () => {
 });
 
 describe('invite rules', () => {
-  const invitesStart = rules.indexOf('match /invites/{code} {');
+  const invitesMarker = rules.indexOf(' * Invites — no expiry, revocable');
+  const invitesStart = rules.indexOf('match /invites/{code} {', invitesMarker);
   expect(invitesStart, 'top-level invites block missing').toBeGreaterThan(-1);
   const invitesBlock = rules.slice(invitesStart);
 
@@ -347,9 +348,11 @@ describe('invite rules', () => {
 });
 
 describe('channel membership rules', () => {
+  const conversationsStart = rules.indexOf('match /conversations/{conversationId} {');
+  const updateStart = rules.indexOf('allow update: if isSignedIn()', conversationsStart);
   const update = rules.slice(
-    rules.indexOf('allow update: if isMember(conversationId)'),
-    rules.indexOf('/* ---------------------------- messages'),
+    updateStart,
+    rules.indexOf('/* ---------------------------- messages', updateStart),
   );
 
   it('lets a joining member add only themselves to a channel', () => {
@@ -436,9 +439,11 @@ describe('authorization chain (would deny real work)', () => {
   });
 
   it('authorises a channel self-join from the user profile, not a missing member doc', () => {
+    const conversationsStart = rules.indexOf('match /conversations/{conversationId} {');
+    const updateStart = rules.indexOf('allow update: if isSignedIn()', conversationsStart);
     const update = rules.slice(
-      rules.indexOf('allow update: if isMember(conversationId)'),
-      rules.indexOf('/* ---------------------------- messages'),
+      updateStart,
+      rules.indexOf('/* ---------------------------- messages', updateStart),
     );
     // Reading the server member record here would always fail: this very
     // write is what creates it.
@@ -447,23 +452,30 @@ describe('authorization chain (would deny real work)', () => {
   });
 
   it('supports group invites, which had no self-add branch at all', () => {
+    const conversationsStart = rules.indexOf('match /conversations/{conversationId} {');
+    const updateStart = rules.indexOf('allow update: if isSignedIn()', conversationsStart);
     const update = rules.slice(
-      rules.indexOf('allow update: if isMember(conversationId)'),
-      rules.indexOf('/* ---------------------------- messages'),
+      updateStart,
+      rules.indexOf('/* ---------------------------- messages', updateStart),
     );
     expect(update).toMatch(/isUsableGroupInvite\(/);
   });
 
   it('permits the join write to touch only what a join needs', () => {
+    const conversationsStart = rules.indexOf('match /conversations/{conversationId} {');
+    const updateStart = rules.indexOf('allow update: if isSignedIn()', conversationsStart);
     const update = rules.slice(
-      rules.indexOf('allow update: if isMember(conversationId)'),
-      rules.indexOf('/* ---------------------------- messages'),
+      updateStart,
+      rules.indexOf('/* ---------------------------- messages', updateStart),
     );
     expect(update).toMatch(/affectedKeys\(\)\s*\.hasOnly\(\['memberIds', 'members', 'unreadCounts'/s);
   });
 
   it('never lists invites (a directory of keys to every server)', () => {
-    const invites = rules.slice(rules.indexOf('match /invites/{code} {'));
+    const invitesMarker = rules.indexOf(' * Invites — no expiry, revocable');
+    const invitesStart = rules.indexOf('match /invites/{code} {', invitesMarker);
+    const invitesEnd = rules.indexOf('match /conversations/{conversationId} {', invitesStart);
+    const invites = rules.slice(invitesStart, invitesEnd);
     expect(invites).not.toMatch(/allow list:/);
     expect(invites).toMatch(/allow get: if isSignedIn\(\);/);
   });
@@ -516,8 +528,8 @@ describe('list queries the app actually runs', () => {
     const start = rules.indexOf(block);
     expect(start, `rule block not found: ${block}`).toBeGreaterThan(-1);
     const chunk = rules.slice(start);
-    const match = chunk.match(/allow read: if ([^;]+);/);
-    expect(match, `no read rule in ${block}`).toBeTruthy();
+    const match = chunk.match(/allow list: if ([^;]+);/);
+    expect(match, `no list rule in ${block}`).toBeTruthy();
     return match[1];
   };
 
