@@ -71,6 +71,7 @@ export async function createUserProfile({
   bio = '',
   photoURL = '',
   provider = 'password',
+  email = '',
 }) {
   const usernameError = validateUsername(username);
   if (usernameError) throw new AppError('username-invalid', usernameError);
@@ -121,7 +122,7 @@ export async function createUserProfile({
       createdAt: serverTimestamp(),
     });
 
-    const nextProfile = buildUserProfile({ uid, username, displayName, photoURL, provider, bio });
+    const nextProfile = buildUserProfile({ uid, username, displayName, photoURL, provider, bio, email });
 
     if (existingProfile) {
       // Update an existing shell: `set` with merge keeps createdAt intact so
@@ -141,7 +142,7 @@ export async function createUserProfile({
  * Username changes move the claim: old claim deleted, new claim created and
  * the profile updated in one batch, so a crash can never orphan the mapping.
  */
-export async function updateUserProfile(uid, { displayName, bio, photoURL, username }) {
+export async function updateUserProfile(uid, { displayName, bio, photoURL, username, lastInviteCode }) {
   if (!uid) throw new AppError('auth/no-user', 'You need to be signed in.');
   const profile = await getUserProfile(uid);
   if (!profile) throw new AppError('profile-missing', 'Your profile could not be found.');
@@ -153,6 +154,7 @@ export async function updateUserProfile(uid, { displayName, bio, photoURL, usern
     const error = validateDisplayName(displayName);
     if (error) throw new AppError('invalid-display-name', error);
     patch.displayName = displayName.trim();
+    patch.displayNameLower = displayName.trim().toLowerCase();
   }
   if (typeof bio === 'string') {
     const error = validateBio(bio);
@@ -161,6 +163,9 @@ export async function updateUserProfile(uid, { displayName, bio, photoURL, usern
   }
   if (typeof photoURL === 'string') {
     patch.photoURL = photoURL;
+  }
+  if (typeof lastInviteCode === 'string' && lastInviteCode.length >= 8 && lastInviteCode.length <= 24) {
+    patch.lastInviteCode = lastInviteCode;
   }
 
   if (typeof username === 'string' && normaliseUsername(username) !== profile.usernameLower) {
