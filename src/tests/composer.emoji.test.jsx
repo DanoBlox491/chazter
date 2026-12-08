@@ -5,6 +5,8 @@ import { Composer } from '../components/chat/Composer.jsx';
 
 vi.mock('../lib/services/storageService.js', () => ({
   validateImageFile: vi.fn(() => null),
+  uploadChatImage: vi.fn(),
+  uploadAvatar: vi.fn(),
 }));
 
 describe('Composer emoji autocomplete', () => {
