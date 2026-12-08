@@ -140,6 +140,11 @@ export default function ServerWorkspace() {
 
   if (serverLoading) return <AppLoading />;
 
+  // A server route can briefly outlive its authenticated profile during auth
+  // transitions. Never mount ServerSidebar with a null server: it reads
+  // server.id immediately and would crash the entire workspace.
+  if (!server && !serverError) return <AppLoading />;
+
   if (serverError) {
     const notMember = serverError.code === 'not-a-member';
     return (
