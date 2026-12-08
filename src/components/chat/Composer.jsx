@@ -76,7 +76,7 @@ export function Composer({
 
   const handleChange = (event) => {
     const nextValue = event.target.value;
-    const match = nextValue.match(/(?:^|\\s):([a-z0-9_-]*)$/i);
+    const match = nextValue.match(/(?:^|\s):([a-z0-9_-]*)$/i);
     setEmojiQuery(match ? match[1].toLowerCase() : null);
     setValue(nextValue);
     autosize(event.target);
