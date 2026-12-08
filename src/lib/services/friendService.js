@@ -20,7 +20,6 @@ import { db } from '../firebase/firebase.js';
 import { getUserProfile } from './userService.js';
 
 const requests = () => collection(db, 'friendRequests');
-const friendships = () => collection(db, 'friendships');
 const requestRef = (senderId, receiverId) => doc(db, 'friendRequests', friendRequestId(senderId, receiverId));
 const friendshipRef = (uidA, uidB) => doc(db, 'friendships', friendshipId(uidA, uidB));
 
