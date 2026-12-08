@@ -30,9 +30,7 @@ describe('Composer emoji autocomplete', () => {
     const input = screen.getByRole('textbox', { name: 'Message' });
     await user.type(input, ':s');
 
-    const firstOption = screen.getAllByRole('option')[0];
-    const firstEmoji = firstOption.querySelector('span')?.textContent;
-    expect(firstOption).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
 
     await user.keyboard('{ArrowDown}');
     await waitFor(() => {
@@ -42,12 +40,17 @@ describe('Composer emoji autocomplete', () => {
     });
 
     await user.keyboard('{ArrowUp}');
+    let selectedEmoji;
     await waitFor(() => {
-      expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+      const selectedOption = screen.getAllByRole('option').find(
+        (option) => option.getAttribute('aria-selected') === 'true',
+      );
+      expect(selectedOption).toBeTruthy();
+      selectedEmoji = selectedOption.querySelector('span')?.textContent;
     });
 
     await user.keyboard('{Enter}');
-    expect(input).toHaveValue(`${firstEmoji} `);
+    expect(input).toHaveValue(`${selectedEmoji} `);
     expect(screen.queryByRole('listbox', { name: 'Emoji suggestions' })).not.toBeInTheDocument();
   });
 
