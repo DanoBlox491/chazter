@@ -11,7 +11,7 @@ import { render, screen, waitFor } from '@testing-library/react';
  */
 
 const { fixture, authState } = vi.hoisted(() => ({
-  fixture: { profile: null, conversations: [], conversationsError: null, messages: [], typing: [], receipts: {} },
+  fixture: { profile: null, conversations: [], conversationsError: null, messages: [], typing: [], receipts: {}, serverList: [] },
   authState: { user: null },
 }));
 
@@ -80,7 +80,7 @@ vi.mock('../lib/services/conversationService.js', () => {
 
 vi.mock('../lib/services/serverService.js', () => ({
   subscribeServers: (_uid, onData) => {
-    onData([]);
+    onData(fixture.serverList);
     return noopUnsub;
   },
   subscribeChannels: (_serverId, _uid, onData) => {
@@ -186,6 +186,7 @@ beforeEach(() => {
   fixture.messages = [];
   fixture.typing = [];
   fixture.receipts = {};
+  fixture.serverList = [];
 });
 
 /** A conversation shaped like the ones the inbox listener emits. */
@@ -255,6 +256,15 @@ describe('inbox layout', () => {
     expect(container.querySelector('.workspace--split')).toBeNull();
     // The old takeover must not come back either.
     expect(screen.queryByText(/Pick a chat/i)).toBeNull();
+  });
+
+  it('keeps server shortcuts visible while browsing DMs', async () => {
+    signedIn();
+    fixture.serverList = [{ id: 's1', name: 'Dano Server' }];
+    window.history.pushState({}, '', '/app');
+    render(<App />);
+
+    expect(await screen.findByRole('link', { name: 'Dano Server' })).toHaveAttribute('href', '/app/s/s1');
   });
 
   it('renders the pane once a conversation is open', async () => {

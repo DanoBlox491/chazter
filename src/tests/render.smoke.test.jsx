@@ -73,6 +73,13 @@ vi.mock('firebase/auth', () => ({
   deleteUser: vi.fn(),
 }));
 
+vi.mock('../lib/services/serverService.js', () => ({
+  subscribeServers: (_uid, onData) => {
+    onData([]);
+    return () => {};
+  },
+}));
+
 vi.mock('../lib/services/conversationService.js', () => ({
   subscribeConversations: (_uid, onData) => {
     onData(workspaceFixture.conversations, { fromCache: false });
