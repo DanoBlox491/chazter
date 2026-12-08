@@ -5,7 +5,7 @@ import { cx } from '../../lib/utils/general.js';
 import { MESSAGE_MAX } from '../../lib/utils/validation.js';
 import { validateImageFile } from '../../lib/services/storageService.js';
 
-const EMOJI = ['😀', '😂', '🙂', '😍', '🤔', '👏', '🙌', '🔥', '💯', '🎉', '❤️', '✨', '👍', '👀', '☕', '🌿'];
+const EMOJI = [['grinning','😀'],['smiley','😃'],['smile','😄'],['laughing','😆'],['joy','😂'],['rofl','🤣'],['wink','😉'],['heart-eyes','😍'],['thinking','🤔'],['cry','😢'],['angry','😡'],['scream','😱'],['nerd','🤓'],['sunglasses','😎'],['party','🥳'],['robot','🤖'],['wave','👋'],['victory','✌️'],['thumbsup','👍'],['thumbsdown','👎'],['clap','👏'],['raised-hands','🙌'],['pray','🙏'],['muscle','💪'],['eyes','👀'],['fire','🔥'],['sparkles','✨'],['star','⭐'],['hundred','💯'],['heart','❤️'],['broken-heart','💔'],['tada','🎉'],['gift','🎁'],['crown','👑'],['trophy','🏆'],['soccer','⚽'],['basketball','🏀'],['cricket','🏏'],['game','🎮'],['computer','💻'],['phone','📱'],['music','🎵'],['microphone','🎤'],['lightning','⚡'],['sun','☀️'],['moon','🌙'],['rainbow','🌈'],['flower','🌸'],['coffee','☕'],['pizza','🍕'],['cake','🎂'],['cat','🐱'],['dog','🐶'],['panda','🐼'],['unicorn','🦄'],['rocket','🚀'],['earth','🌍'],['flag-in','🇮🇳']];
 
 /**
  * Message composer.
@@ -31,6 +31,7 @@ export function Composer({
   const [image, setImage] = useState(null);
   const [imageError, setImageError] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
+  const [emojiQuery, setEmojiQuery] = useState(null);
   const [sending, setSending] = useState(false);
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
@@ -74,7 +75,10 @@ export function Composer({
   };
 
   const handleChange = (event) => {
-    setValue(event.target.value);
+    const nextValue = event.target.value;
+    const match = nextValue.match(/(?:^|\\s):([a-z0-9_-]*)$/i);
+    setEmojiQuery(match ? match[1].toLowerCase() : null);
+    setValue(nextValue);
     autosize(event.target);
     if (event.target.value.trim()) onTyping?.();
     else onStopTyping?.();
@@ -194,9 +198,9 @@ export function Composer({
             />
             {showEmoji ? (
               <div className="emoji-pop" role="dialog" aria-label="Emoji picker">
-                {EMOJI.map((emoji) => (
+                {EMOJI.map(([name, emoji]) => (
                   <button
-                    key={emoji}
+                    key={name}
                     type="button"
                     onClick={() => {
                       setValue((current) => `${current}${emoji}`);
@@ -215,7 +219,8 @@ export function Composer({
           </div>
         </div>
 
-        <div className="composer__field">
+        <div className="composer__field" style={{ position: "relative" }}>
+          {emojiQuery !== null ? <div className="emoji-pop emoji-pop--autocomplete" role="listbox" aria-label="Emoji suggestions">{EMOJI.filter(([name]) => name.includes(emojiQuery)).slice(0, 8).map(([name, emoji]) => <button key={name} type="button" role="option" onClick={() => { setValue((current) => current.replace(/:([a-z0-9_-]*)$/i, emoji + ' ')); setEmojiQuery(null); requestAnimationFrame(() => textareaRef.current?.focus()); }}><span>{emoji}</span> <small>:{name}:</small></button>)}</div> : null}
           <textarea
             ref={textareaRef}
             className="composer__input"

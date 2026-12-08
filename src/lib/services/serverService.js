@@ -213,7 +213,7 @@ export async function createServer(profile, { name, channelName = 'general' }) {
 }
 
 /** Add a channel. Gated on the caller's role in the member document. */
-export async function createChannel(serverId, profile, { name, topic = '' }) {
+export async function createChannel(serverId, profile, { name, topic = '', kind = 'text', readOnlyIds = [] }) {
   const nameError = validateChannelName(name);
   if (nameError) throw new AppError('invalid-channel', nameError);
 
@@ -233,6 +233,8 @@ export async function createChannel(serverId, profile, { name, topic = '' }) {
     serverId,
     name: normaliseChannelName(name),
     topic,
+    kind,
+    readOnlyIds,
     createdBy: profile.uid,
     creatorProfile: profile,
     memberIds,
@@ -276,6 +278,11 @@ export async function deleteChannel(serverId, uid, channelId) {
 async function getServerMemberIds(serverId) {
   const snap = await getDocs(query(membersCol(serverId), limit(64)));
   return snap.docs.map((item) => item.id);
+}
+
+export async function getServerMembers(serverId) {
+  const snap = await getDocs(query(membersCol(serverId), limit(64)));
+  return snap.docs.map((item) => ({ uid: item.id, ...item.data() }));
 }
 
 /* ------------------------------------------------------------------ *
