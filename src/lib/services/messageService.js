@@ -8,7 +8,6 @@
  * from the design goals and cheap on reads.
  */
 import {
-  FieldValue,
   collection,
   deleteField,
   doc,
@@ -148,7 +147,7 @@ export async function deleteMessage(conversationId, messageId, uid, { isAdmin = 
     deletedAt: serverTimestamp(),
     deletedBy: uid,
     text: '',
-    image: FieldValue.delete(),
+    image: deleteField(),
     replyTo: null,
   });
   // Keep the inbox preview honest if this was the newest message.
