@@ -59,7 +59,7 @@ export function searchEmoji(catalogue, query) {
   if (!normalized) return catalogue.slice(0, 12);
   return catalogue.filter((item) =>
     item.aliases.some((alias) => alias.includes(normalized)) ||
-    item.description.includes(normalized) ||
-    item.tags.includes(normalized)
+    String(item.description || '').includes(normalized) ||
+    String(item.tags || '').includes(normalized)
   );
 }
