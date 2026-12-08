@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { AppLoading, ErrorState } from '../components/ui/States.jsx';
 import { ServerSidebar } from '../components/servers/ServerSidebar.jsx';
 import { ChannelView } from '../components/servers/ChannelView.jsx';
