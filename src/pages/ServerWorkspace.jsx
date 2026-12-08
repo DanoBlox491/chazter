@@ -5,6 +5,7 @@ import { AppLoading, ErrorState } from '../components/ui/States.jsx';
 import { ServerSidebar } from '../components/servers/ServerSidebar.jsx';
 import { ChannelView } from '../components/servers/ChannelView.jsx';
 import { ServerSettings } from '../components/servers/ServerSettings.jsx';
+import { Avatar } from '../components/ui/Avatar.jsx';
 import { ConversationList } from '../components/chat/ConversationList.jsx';
 import { CreateServerDialog } from '../components/servers/CreateServerDialog.jsx';
 import { useWorkspace } from '../context/NewChatContext.jsx';
@@ -31,7 +32,7 @@ export default function ServerWorkspace() {
   const { user } = useAuth();
   const { conversations } = useWorkspace();
   const isDesktop = useMediaQuery('(min-width: 900px)');
-  const { loading: serversLoading, error: serversError } = useServers();
+  const { servers, loading: serversLoading, error: serversError } = useServers();
   const [server, setServer] = useState(null);
   const [role, setRole] = useState(null);
   const [serverLoading, setServerLoading] = useState(Boolean(serverId));
