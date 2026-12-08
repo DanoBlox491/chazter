@@ -292,6 +292,9 @@ service cloud.firestore {
           // and bumping memberCount by one.
           (
             clientAddsOnlySelf(resource.data.memberIds, request.resource.data.memberIds)
+            && isUsableServerInvite(
+                 get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                 serverId)
             && request.resource.data.ownerId == resource.data.ownerId
             && request.resource.data.name == resource.data.name
             && request.resource.data.channelIds == resource.data.channelIds
@@ -520,7 +523,21 @@ service cloud.firestore {
       // archive, typing markers, lastMessage). Structural changes are the only
       // ones that need privilege checks, and those are expressed as explicit
       // "unchanged OR privileged action" clauses below.
-      allow update: if isMember(conversationId)
+      // Existing members may update ordinary conversation state. A
+      // non-member may enter only through a matching, live invite; the
+      // membership-diff checks below constrain that write to adding themself.
+      allow update: if isSignedIn()
+        && (
+          isMember(conversationId)
+          || (resource.data.type == 'channel'
+              && isUsableServerInvite(
+                   get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                   resource.data.serverId))
+          || (resource.data.type == 'group'
+              && isUsableGroupInvite(
+                   get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
+                   conversationId))
+        )
         // Immutable identity fields.
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.type == resource.data.type
@@ -562,6 +579,8 @@ service cloud.firestore {
                  && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
                  && request.resource.data.memberIds.toSet()
                       == resource.data.memberIds.toSet().union([uid()].toSet())
+                 && request.resource.data.diff(resource.data).affectedKeys()
+                      .hasOnly(['memberIds', 'members', 'unreadCounts', 'lastReadAt', 'updatedAt'])
                  && isUsableGroupInvite(
                       get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
                       conversationId))
