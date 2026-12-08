@@ -264,9 +264,9 @@ describe('inbox layout', () => {
     window.history.pushState({}, '', '/app');
     render(<App />);
 
-    expect(await screen.findByText('Direct Messages')).toBeInTheDocument();
-    expect(screen.getByText('Groups')).toBeInTheDocument();
-    expect(screen.getByText('Servers')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Direct messages' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Groups' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Your servers' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Servers' })).toBeNull();
   });
 
