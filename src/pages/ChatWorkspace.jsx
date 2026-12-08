@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { MessageCirclePlus, Search, Sparkles, Plus, Server as ServerIcon } from 'lucide-react';
+import { MessageCirclePlus, Search, Sparkles, Plus } from 'lucide-react';
 import { ConversationList } from '../components/chat/ConversationList.jsx';
 import { NewChatModal } from '../components/chat/NewChatModal.jsx';
 import { EmptyState, ListSkeleton, ErrorState } from '../components/ui/States.jsx';
@@ -148,7 +148,7 @@ export function ChatWorkspace() {
                   onRetry={() => window.location.reload()}
                   retryLabel={error?.code === 'permission-denied' ? 'Reload Chazter' : 'Try again'}
                 />
-              ) : conversations.length === 0 ? (
+              ) : conversations.length === 0 && servers.length === 0 && !serversLoading ? (
                 <EmptyState
                   icon={Sparkles}
                   title="Your inbox is a fresh page"
@@ -182,20 +182,27 @@ export function ChatWorkspace() {
                 />
               ) : (
                 <div className="unified-inbox">
-                  <section className="unified-inbox__section" aria-label="Direct messages and groups">
-                    <div className="unified-inbox__section-head">
-                      <span>Messages</span>
-                    </div>
-                    {filtered.length ? (
+                  <section className="unified-inbox__section" aria-label="Direct messages">
+                    <div className="unified-inbox__section-head"><span>Direct Messages</span></div>
+                    {filtered.some((item) => item.type !== 'group') ? (
                       <ConversationList
-                        conversations={filtered}
+                        conversations={filtered.filter((item) => item.type !== 'group')}
                         uid={uid}
                         activeId={conversationId}
                         onSelect={(id) => navigate(`/app/c/${id}`)}
                       />
-                    ) : (
-                      <p className="unified-inbox__empty">No matching conversations</p>
-                    )}
+                    ) : <p className="unified-inbox__empty">No direct messages</p>}
+                  </section>
+                  <section className="unified-inbox__section" aria-label="Groups">
+                    <div className="unified-inbox__section-head"><span>Groups</span></div>
+                    {filtered.some((item) => item.type === 'group') ? (
+                      <ConversationList
+                        conversations={filtered.filter((item) => item.type === 'group')}
+                        uid={uid}
+                        activeId={conversationId}
+                        onSelect={(id) => navigate(`/app/c/${id}`)}
+                      />
+                    ) : <p className="unified-inbox__empty">No groups yet</p>}
                   </section>
                   <section className="unified-inbox__section" aria-label="Your servers">
                     <div className="unified-inbox__section-head">

@@ -4,7 +4,6 @@ import { X } from 'lucide-react';
 import { AppLoading, ErrorState } from '../components/ui/States.jsx';
 import { ServerSidebar } from '../components/servers/ServerSidebar.jsx';
 import { ChannelView } from '../components/servers/ChannelView.jsx';
-import { CreateServerDialog } from '../components/servers/CreateServerDialog.jsx';
 import { ServerSettings } from '../components/servers/ServerSettings.jsx';
 import { useServers } from '../hooks/useServers.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -28,12 +27,11 @@ export default function ServerWorkspace() {
   const isSettings = location.pathname.endsWith('/settings');
   const { user } = useAuth();
   const isDesktop = useMediaQuery('(min-width: 900px)');
-  const { servers, loading: serversLoading, error: serversError } = useServers();
+  const { loading: serversLoading, error: serversError } = useServers();
   const [server, setServer] = useState(null);
   const [role, setRole] = useState(null);
   const [serverLoading, setServerLoading] = useState(Boolean(serverId));
   const [serverError, setServerError] = useState(null);
-  const [createOpen, setCreateOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [channels, setChannels] = useState([]);
 
@@ -182,7 +180,6 @@ export default function ServerWorkspace() {
         ) : null}
       </div>
 
-      <CreateServerDialog open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );
 }
