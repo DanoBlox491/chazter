@@ -196,7 +196,9 @@ service cloud.firestore {
     match /friendRequests/{requestId} {
       // A request is visible only to its sender and intended recipient.
       allow get: if isSignedIn()
-        && (resource.data.senderId == uid() || resource.data.receiverId == uid());
+        && (!exists(/databases/$(database)/documents/friendRequests/$(requestId))
+            || resource.data.senderId == uid()
+            || resource.data.receiverId == uid());
       // Incoming-request queries must be constrained to the signed-in receiver.
       allow list: if isSignedIn() && resource.data.receiverId == uid();
 
@@ -218,7 +220,12 @@ service cloud.firestore {
     }
 
     match /friendships/{friendshipId} {
-      allow get, list: if isSignedIn() && uid() in resource.data.memberIds;
+      // Missing deterministic-pair docs must be readable as absent so the
+      // client can safely check whether a friendship already exists.
+      allow get: if isSignedIn()
+        && (!exists(/databases/$(database)/documents/friendships/$(friendshipId))
+            || uid() in resource.data.memberIds);
+      allow list: if isSignedIn() && uid() in resource.data.memberIds;
 
       // Only the recipient of a still-pending request may create the
       // friendship. The request is consumed in the same batch.
