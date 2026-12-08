@@ -24,6 +24,21 @@ describe('Composer emoji autocomplete', () => {
     expect(screen.queryByRole('listbox', { name: 'Emoji suggestions' })).not.toBeInTheDocument();
   });
 
+  it('moves the active suggestion with arrow keys and inserts it with Enter', async () => {
+    const user = userEvent.setup();
+    render(<Composer conversationId="c3" onSend={vi.fn()} />);
+    const input = screen.getByRole('textbox', { name: 'Message' });
+    await user.type(input, ':skull');
+    const options = screen.getAllByRole('option');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowDown}');
+    expect(options[0]).toHaveAttribute('aria-selected', 'false');
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowUp}{Enter}');
+    expect(input).toHaveValue('💀 ');
+    expect(screen.queryByRole('listbox', { name: 'Emoji suggestions' })).not.toBeInTheDocument();
+  });
+
   it('opens suggestions when the shortcode starts the message', async () => {
     const user = userEvent.setup();
     render(<Composer conversationId="c2" onSend={vi.fn()} />);

@@ -33,6 +33,7 @@ export function Composer({
   const [imageError, setImageError] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
   const [emojiQuery, setEmojiQuery] = useState(null);
+  const [activeEmojiIndex, setActiveEmojiIndex] = useState(0);
   const [emojiCatalog, setEmojiCatalog] = useState(FALLBACK_EMOJI);
   const [sending, setSending] = useState(false);
   const textareaRef = useRef(null);
@@ -90,6 +91,7 @@ export function Composer({
     const nextValue = event.target.value;
     const match = nextValue.match(/(?:^|\s):([a-z0-9_-]*)$/i);
     setEmojiQuery(match ? match[1].toLowerCase() : null);
+    setActiveEmojiIndex(0);
     setValue(nextValue);
     autosize(event.target);
     if (event.target.value.trim()) onTyping?.();
@@ -132,12 +134,33 @@ export function Composer({
   };
 
   const handleKeyDown = (event) => {
+    const suggestions = emojiQuery !== null ? searchEmoji(emojiCatalog, emojiQuery).slice(0, 12) : [];
+    if (suggestions.length && event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveEmojiIndex((index) => (index + 1) % suggestions.length);
+      return;
+    }
+    if (suggestions.length && event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveEmojiIndex((index) => (index - 1 + suggestions.length) % suggestions.length);
+      return;
+    }
+    if (suggestions.length && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      const selected = suggestions[Math.min(activeEmojiIndex, suggestions.length - 1)];
+      setValue((current) => current.replace(/:([a-z0-9_-]*)$/i, selected.emoji + ' '));
+      setEmojiQuery(null);
+      setActiveEmojiIndex(0);
+      return;
+    }
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       submit();
     }
     if (event.key === 'Escape') {
       setShowEmoji(false);
+      setEmojiQuery(null);
+      setActiveEmojiIndex(0);
     }
   };
 
@@ -232,7 +255,7 @@ export function Composer({
         </div>
 
         <div className="composer__field" style={{ position: "relative" }}>
-          {emojiQuery !== null ? <div className="emoji-pop emoji-pop--autocomplete" role="listbox" aria-label="Emoji suggestions">{searchEmoji(emojiCatalog, emojiQuery).slice(0, 12).map(({ name, emoji }) => <button key={name} type="button" role="option" onClick={() => { setValue((current) => current.replace(/:([a-z0-9_-]*)$/i, emoji + ' ')); setEmojiQuery(null); requestAnimationFrame(() => textareaRef.current?.focus()); }}><span>{emoji}</span> <small>:{name}:</small></button>)}</div> : null}
+          {emojiQuery !== null ? <div className="emoji-pop emoji-pop--autocomplete" role="listbox" aria-label="Emoji suggestions">{searchEmoji(emojiCatalog, emojiQuery).slice(0, 12).map(({ name, emoji }, index) => <button key={name} type="button" role="option" aria-selected={index === activeEmojiIndex} className={index === activeEmojiIndex ? 'is-active' : ''} onMouseEnter={() => setActiveEmojiIndex(index)} onClick={() => { setValue((current) => current.replace(/:([a-z0-9_-]*)$/i, emoji + ' ')); setEmojiQuery(null); setActiveEmojiIndex(0); requestAnimationFrame(() => textareaRef.current?.focus()); }}><span>{emoji}</span> <small>:{name}:</small></button>)}</div> : null}
           <textarea
             ref={textareaRef}
             className="composer__input"
