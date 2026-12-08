@@ -212,6 +212,64 @@ export async function createGroupConversation(creatorProfile, { name, members })
   return ref.id;
 }
 
+
+/* ------------------------------------------------------------------ *
+ * Friends
+ * ------------------------------------------------------------------ */
+const friendRequestRef = (senderId, receiverId) =>
+  doc(db, 'friendRequests', `${senderId}_${receiverId}`);
+const friendshipRef = (uidA, uidB) =>
+  doc(db, 'friendships', [uidA, uidB].sort().join('__'));
+
+/** Read the relationship state for two users using deterministic document IDs. */
+export async function getFriendshipState(uid, otherUid) {
+  if (!uid || !otherUid || uid === otherUid) return { status: 'none' };
+  const [friendship, outgoing, incoming] = await Promise.all([
+    getDoc(friendshipRef(uid, otherUid)),
+    getDoc(friendRequestRef(uid, otherUid)),
+    getDoc(friendRequestRef(otherUid, uid)),
+  ]);
+  if (friendship.exists()) return { status: 'friends', friendshipId: friendship.id };
+  if (outgoing.exists()) return { status: 'request-sent', requestId: outgoing.id };
+  if (incoming.exists()) return { status: 'request-received', requestId: incoming.id };
+  return { status: 'none' };
+}
+
+export async function sendFriendRequest(senderId, receiverId) {
+  if (!senderId || !receiverId || senderId === receiverId) {
+    throw new AppError('invalid-friend', 'You cannot add yourself as a friend.');
+  }
+  await setDoc(friendRequestRef(senderId, receiverId), {
+    senderId,
+    receiverId,
+    status: 'pending',
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function cancelFriendRequest(senderId, receiverId) {
+  await deleteDoc(friendRequestRef(senderId, receiverId));
+}
+
+export async function acceptFriendRequest(receiverId, senderId) {
+  const batch = writeBatch(db);
+  batch.set(friendshipRef(receiverId, senderId), {
+    // The recipient is second because the security rule verifies the accepting uid.
+    memberIds: [senderId, receiverId],
+    createdAt: serverTimestamp(),
+  });
+  batch.delete(friendRequestRef(senderId, receiverId));
+  await batch.commit();
+}
+
+export async function declineFriendRequest(receiverId, senderId) {
+  await deleteDoc(friendRequestRef(senderId, receiverId));
+}
+
+export async function removeFriend(uid, otherUid) {
+  await deleteDoc(friendshipRef(uid, otherUid));
+}
+
 /* ------------------------------------------------------------------ *
  * Read cursors + unread counts
  * ------------------------------------------------------------------ */
