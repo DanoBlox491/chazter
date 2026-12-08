@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, BadgeCheck, CalendarDays, MessageCirclePlus, Moon, Pencil, Sun } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarDays, MessageCirclePlus, Moon, Pencil, Sun, UserCheck, UserMinus, UserPlus } from 'lucide-react';
 import { Avatar } from '../components/ui/Avatar.jsx';
 import { Button, IconButton } from '../components/ui/Button.jsx';
 import { EmptyState, Spinner } from '../components/ui/States.jsx';
@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { isUserOnline } from '../lib/services/presence.js';
 import { startPrivateConversation } from '../lib/services/conversationService.js';
+import { acceptFriendRequest, cancelFriendRequest, declineFriendRequest, getFriendRelationship, removeFriend, sendFriendRequest } from '../lib/services/friendService.js';
 import { errorMessage } from '../lib/utils/errors.js';
 import { formatLastSeen, formatMonthYear } from '../lib/utils/time.js';
 
@@ -25,6 +26,8 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [relationship, setRelationship] = useState(null);
+  const [friendBusy, setFriendBusy] = useState(false);
 
   const isSelf = me?.username?.toLowerCase() === String(username || '').toLowerCase();
 
@@ -58,6 +61,53 @@ export default function ProfilePage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username, isSelf, me?.uid]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!me?.uid || !profile?.uid || isSelf) {
+      setRelationship(null);
+      return undefined;
+    }
+    setRelationship({ status: 'loading' });
+    getFriendRelationship(me.uid, profile.uid)
+      .then((value) => { if (!cancelled) setRelationship(value); })
+      .catch((error) => {
+        if (!cancelled) {
+          setRelationship({ status: 'error' });
+          toast.error('Could not load friendship', errorMessage(error));
+        }
+      });
+    return () => { cancelled = true; };
+  }, [me?.uid, profile?.uid, isSelf, toast]);
+
+  const handleFriendAction = async () => {
+    if (!profile || !me || friendBusy || !relationship) return;
+    setFriendBusy(true);
+    try {
+      if (relationship.status === 'friends') {
+        await removeFriend(me.uid, profile.uid);
+        toast.success('Friend removed', `You and ${profile.displayName} are no longer friends.`);
+      } else if (relationship.status === 'outgoing') {
+        await cancelFriendRequest(me.uid, profile.uid);
+        toast.info('Request cancelled');
+      } else if (relationship.status === 'incoming') {
+        await acceptFriendRequest(relationship.request, me.uid);
+        toast.success('Friend added', `You and ${profile.displayName} are now friends.`);
+      } else {
+        const next = await sendFriendRequest(me, profile);
+        if (next.status === 'incoming') {
+          setRelationship(next);
+          return;
+        }
+        toast.success('Friend request sent', `Your request was sent to ${profile.displayName}.`);
+      }
+      setRelationship(await getFriendRelationship(me.uid, profile.uid));
+    } catch (error) {
+      toast.error('Friend action failed', errorMessage(error));
+    } finally {
+      setFriendBusy(false);
+    }
+  };
 
   const handleMessage = async () => {
     if (!profile || !me) return;
@@ -146,6 +196,34 @@ export default function ProfilePage() {
                   <Button variant="solid" icon={MessageCirclePlus} onClick={handleMessage} loading={starting}>
                     Message
                   </Button>
+                  <Button
+                    variant="outline"
+                    icon={relationship?.status === 'friends' ? UserCheck : relationship?.status === 'incoming' ? UserCheck : relationship?.status === 'outgoing' ? UserMinus : UserPlus}
+                    onClick={handleFriendAction}
+                    loading={friendBusy}
+                    disabled={!relationship || relationship.status === 'loading' || relationship.status === 'error'}
+                  >
+                    {relationship?.status === 'friends' ? 'Remove friend'
+                      : relationship?.status === 'incoming' ? 'Accept friend request'
+                        : relationship?.status === 'outgoing' ? 'Cancel request'
+                          : relationship?.status === 'loading' ? 'Loading…'
+                            : relationship?.status === 'error' ? 'Friends unavailable' : 'Add friend'}
+                  </Button>
+                  {relationship?.status === 'incoming' ? (
+                    <Button variant="ghost" onClick={async () => {
+                      setFriendBusy(true);
+                      try {
+                        await declineFriendRequest(relationship.request.id);
+                        setRelationship(await getFriendRelationship(me.uid, profile.uid));
+                      } catch (error) {
+                        toast.error('Could not decline request', errorMessage(error));
+                      } finally {
+                        setFriendBusy(false);
+                      }
+                    }} disabled={friendBusy}>
+                      Decline
+                    </Button>
+                  ) : null}
                   <Button variant="ghost" onClick={() => navigate('/app')}>
                     Back to chats
                   </Button>
