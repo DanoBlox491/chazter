@@ -157,6 +157,10 @@ export default function ServerWorkspace() {
     );
   }
 
+  // Route changes render once before the loading effect runs. Never pass a
+  // missing server into children that read server.id/name during that frame.
+  if (!server) return <AppLoading />;
+
   return (
     <div className={cx('server-workspace', sidebarOpen && 'is-sidebar-open')}>
       <ServerRail servers={servers} activeId={serverId} onCreate={() => setCreateOpen(true)} />

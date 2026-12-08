@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { conversationDisplay, conversationPreview, partnerOnline } from '../lib/utils/conversationDisplay.js';
 import { privateConversationId, buildPrivateConversation, buildGroupConversation, CONVERSATION_TYPES } from '../lib/services/models.js';
+import { isInboxConversation } from '../lib/services/conversationService.js';
 import { groupMessages } from '../lib/utils/messageGroups.js';
 import { receiptsForMessage, deliveryState } from '../lib/utils/receipts.js';
 
@@ -15,6 +16,15 @@ const PRIVATE = {
   presence: { b: { state: 'online', lastActiveAt: new Date() } },
   lastMessage: { text: 'Hello', senderId: 'b' },
 };
+
+describe('inbox conversation filtering', () => {
+  it('keeps DMs and groups but excludes server channels', () => {
+    expect(isInboxConversation({ type: CONVERSATION_TYPES.private })).toBe(true);
+    expect(isInboxConversation({ type: CONVERSATION_TYPES.group })).toBe(true);
+    expect(isInboxConversation({ type: CONVERSATION_TYPES.channel })).toBe(false);
+    expect(isInboxConversation(null)).toBe(false);
+  });
+});
 
 describe('conversationDisplay', () => {
   it('shows the other person in a private chat', () => {
