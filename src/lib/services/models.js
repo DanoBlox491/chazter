@@ -93,7 +93,7 @@ export function buildServer({ ownerId, ownerProfile, name, channels }) {
 }
 
 /** A channel inside a server, stored as a channel-typed conversation. */
-export function buildChannel({ serverId, name, topic = '', createdBy, creatorProfile, memberIds, memberProfiles }) {
+export function buildChannel({ serverId, name, topic = '', kind = 'text', readOnlyIds = [], createdBy, creatorProfile, memberIds, memberProfiles }) {
   const ids = [...new Set(memberIds)];
   const members = {};
   for (const id of ids) {
@@ -109,6 +109,8 @@ export function buildChannel({ serverId, name, topic = '', createdBy, creatorPro
     serverId,
     name: String(name).trim().slice(0, CHANNEL_NAME_MAX),
     topic: String(topic || '').trim().slice(0, CHANNEL_TOPIC_MAX),
+    channelKind: kind === 'voice' ? 'voice' : 'text',
+    readOnlyIds: [...new Set(readOnlyIds)].filter((id) => ids.includes(id)),
     createdBy,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),

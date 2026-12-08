@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Hash, Plus, Settings2, UserRoundPlus } from 'lucide-react';
+import { Hash, Plus, Settings2, UserRoundPlus, Volume2 } from 'lucide-react';
 import { IconButton } from '../ui/Button.jsx';
 import { Avatar } from '../ui/Avatar.jsx';
 import { useChannels } from '../../hooks/useServers.js';
@@ -51,7 +51,7 @@ export function ServerSidebar({ server, role, onClose }) {
               className={({ isActive }) => cx('server-channel', isActive && 'is-active')}
               onClick={onClose}
             >
-              <Hash size={15} strokeWidth={2} aria-hidden="true" />
+              {channel.channelKind === 'voice' ? <Volume2 size={15} strokeWidth={2} aria-hidden="true" /> : <Hash size={15} strokeWidth={2} aria-hidden="true" />}
               <span>{channel.name}</span>
             </NavLink>
           ))}

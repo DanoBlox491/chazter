@@ -492,7 +492,7 @@ service cloud.firestore {
           'type', 'name', 'photoURL', 'color', 'createdBy', 'createdAt', 'updatedAt',
           'memberIds', 'members', 'admins', 'lastMessage', 'lastMessageAt', 'typing',
           'mutedBy', 'archivedBy', 'unreadCounts', 'lastReadAt', 'schemaVersion',
-          'serverId', 'topic', 'inviteCodes'
+          'serverId', 'topic', 'channelKind', 'readOnlyIds', 'inviteCodes'
         ])
         && request.resource.data.type in ['private', 'group', 'channel']
         && request.resource.data.createdBy == uid()
@@ -598,7 +598,9 @@ service cloud.firestore {
              request.resource.data.type != 'channel'
              || (
                   (request.resource.data.name == resource.data.name
-                   && request.resource.data.serverId == resource.data.serverId)
+                   && request.resource.data.serverId == resource.data.serverId
+                   && request.resource.data.channelKind == resource.data.channelKind
+                   && request.resource.data.readOnlyIds == resource.data.readOnlyIds)
                   || isServerAdmin(resource.data.serverId)
                 )
            )
@@ -665,6 +667,7 @@ service cloud.firestore {
                'editedAt', 'deletedAt', 'deletedBy', 'reactions'
              ])
           && request.resource.data.type in ['text', 'image']
+          && (resource.data.type != 'channel' || !(resource.data.keys().hasAny(['readOnlyIds']) && uid() in resource.data.readOnlyIds))
           && request.resource.data.text is string
           && request.resource.data.text.size() <= 4000
           && (

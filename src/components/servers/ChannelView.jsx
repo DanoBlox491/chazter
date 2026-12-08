@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Hash, Menu, Info } from 'lucide-react';
+import { Hash, Menu, Info, Volume2 } from 'lucide-react';
 import { IconButton } from '../ui/Button.jsx';
 import { MessageSkeleton, ErrorState, EmptyState } from '../ui/States.jsx';
 import { MessageBubble, DayDivider, TypingBubble } from '../chat/MessageBubble.jsx';
@@ -121,7 +121,7 @@ export function ChannelView({ channelId, channel, server, onOpenSidebar }) {
       <header className="channel-view__head">
         <IconButton icon={Menu} label="Show channels" onClick={onOpenSidebar} className="channel-view__menu" />
         <span className="channel-view__hash" aria-hidden="true">
-          <Hash size={17} strokeWidth={2.2} />
+          {channel?.channelKind === 'voice' ? <Volume2 size={17} strokeWidth={2.2} /> : <Hash size={17} strokeWidth={2.2} />}
         </span>
         <div className="channel-view__identity">
           <h1 className="channel-view__name">{channel?.name || 'channel'}</h1>
@@ -184,14 +184,15 @@ export function ChannelView({ channelId, channel, server, onOpenSidebar }) {
         ) : null}
       </div>
 
-      <Composer
+      {channel?.channelKind === 'voice' ? <div className="channel-view__voice-notice">Voice room · Live microphone audio is not enabled yet.</div> : <Composer
+        disabled={Boolean(channel?.readOnlyIds?.includes(uid))}
         conversationId={channelId}
         onSend={handleSend}
         onImageSend={handleImage}
         onTyping={signalTyping}
         onStopTyping={stopTyping}
-        placeholder={channel?.name ? `Message #${channel.name}` : 'Message the channel'}
-      />
+        placeholder={channel?.readOnlyIds?.includes(uid) ? 'You can view this channel but cannot send messages' : channel?.name ? `Message #${channel.name}` : 'Message the channel'}
+      />}
 
       <ImageLightbox
         open={Boolean(lightbox)}
