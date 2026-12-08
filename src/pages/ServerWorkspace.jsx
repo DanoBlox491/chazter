@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Compass, Plus, X } from 'lucide-react';
-import { Button } from '../components/ui/Button.jsx';
-import { AppLoading, ErrorState, EmptyState } from '../components/ui/States.jsx';
+import { Plus, X } from 'lucide-react';
+import { AppLoading, ErrorState } from '../components/ui/States.jsx';
 import { ServerSidebar } from '../components/servers/ServerSidebar.jsx';
 import { ChannelView } from '../components/servers/ChannelView.jsx';
-import { CreateServerDialog } from '../components/servers/CreateServerDialog.jsx';
 import { ServerSettings } from '../components/servers/ServerSettings.jsx';
+import { Avatar } from '../components/ui/Avatar.jsx';
+import { ConversationList } from '../components/chat/ConversationList.jsx';
+import { CreateServerDialog } from '../components/servers/CreateServerDialog.jsx';
+import { useWorkspace } from '../context/NewChatContext.jsx';
 import { useServers } from '../hooks/useServers.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useMediaQuery } from '../hooks/useMisc.js';
@@ -28,14 +30,15 @@ export default function ServerWorkspace() {
   // panel instead of a conversation.
   const isSettings = location.pathname.endsWith('/settings');
   const { user } = useAuth();
+  const { conversations } = useWorkspace();
   const isDesktop = useMediaQuery('(min-width: 900px)');
   const { servers, loading: serversLoading, error: serversError } = useServers();
   const [server, setServer] = useState(null);
   const [role, setRole] = useState(null);
   const [serverLoading, setServerLoading] = useState(Boolean(serverId));
   const [serverError, setServerError] = useState(null);
-  const [createOpen, setCreateOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const [channels, setChannels] = useState([]);
 
   // Load the server + the caller's membership record.
@@ -117,27 +120,6 @@ export default function ServerWorkspace() {
     );
   }
 
-  if (!serverId) {
-    return (
-      <div className="server-workspace server-workspace--empty">
-        <ServerRail servers={servers} activeId={null} onCreate={() => setCreateOpen(true)} />
-        <div className="server-workspace__body">
-          <EmptyState
-            icon={Compass}
-            title="No server selected"
-            description="Pick a server from the rail, or create your own."
-            action={
-              <Button variant="solid" icon={Plus} onClick={() => setCreateOpen(true)}>
-                Create a server
-              </Button>
-            }
-          />
-          <CreateServerDialog open={createOpen} onClose={() => setCreateOpen(false)} />
-        </div>
-      </div>
-    );
-  }
-
   if (serverLoading) return <AppLoading />;
 
   if (serverError) {
@@ -163,7 +145,27 @@ export default function ServerWorkspace() {
 
   return (
     <div className={cx('server-workspace', sidebarOpen && 'is-sidebar-open')}>
-      <ServerRail servers={servers} activeId={serverId} onCreate={() => setCreateOpen(true)} />
+      <aside className="server-workspace__directory" aria-label="Chats, groups, and servers">
+        <div className="server-workspace__directory-head">Direct Messages</div>
+        {conversations.filter((item) => item.type !== 'group').length ? (
+          <ConversationList conversations={conversations.filter((item) => item.type !== 'group')} uid={user?.uid} onSelect={(id) => navigate(`/app/c/${id}`)} />
+        ) : <p className="server-workspace__directory-empty">No direct messages</p>}
+        <div className="server-workspace__directory-head">Groups</div>
+        {conversations.filter((item) => item.type === 'group').length ? (
+          <ConversationList conversations={conversations.filter((item) => item.type === 'group')} uid={user?.uid} onSelect={(id) => navigate(`/app/c/${id}`)} />
+        ) : <p className="server-workspace__directory-empty">No groups yet</p>}
+        <div className="server-workspace__directory-head">
+          <span>Servers</span>
+          <button type="button" className="unified-inbox__add" onClick={() => setCreateOpen(true)} aria-label="Create a server"><Plus size={15} /></button>
+        </div>
+        {serversLoading ? <p className="server-workspace__directory-empty">Loading servers…</p> : null}
+        {servers.map((entry) => (
+          <button key={entry.id} type="button" aria-label={entry.name} className={cx('unified-inbox__server', entry.id === serverId && 'is-active')} onClick={() => navigate(`/app/s/${entry.id}`)} aria-current={entry.id === serverId ? 'page' : undefined}>
+            <Avatar name={entry.name} size={32} square />
+            <span className="truncate">{entry.name}</span>
+          </button>
+        ))}
+      </aside>
 
       <div className={cx('server-workspace__sidebar', sidebarOpen && 'is-open')}>
         <button
@@ -204,41 +206,8 @@ export default function ServerWorkspace() {
           />
         ) : null}
       </div>
-
       <CreateServerDialog open={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );
 }
 
-/**
- * The far-left rail: one button per server, plus a create button.
- */
-function ServerRail({ servers, activeId, onCreate }) {
-  const navigate = useNavigate();
-  return (
-    <nav className="server-rail" aria-label="Servers">
-      {servers.map((entry) => (
-        <button
-          key={entry.id}
-          type="button"
-          className={cx('server-rail__item', entry.id === activeId && 'is-active')}
-          onClick={() => navigate(`/app/s/${entry.id}`)}
-          title={entry.name}
-          aria-label={entry.name}
-          aria-current={entry.id === activeId ? 'page' : undefined}
-        >
-          {entry.name.slice(0, 2).toUpperCase()}
-        </button>
-      ))}
-      <button
-        type="button"
-        className="server-rail__add"
-        onClick={onCreate}
-        aria-label="Create a server"
-        title="Create a server"
-      >
-        <Plus size={17} />
-      </button>
-    </nav>
-  );
-}

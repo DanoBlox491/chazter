@@ -274,8 +274,7 @@ describe('signed-in workspace', () => {
   });
 
   it('renders the empty inbox for a brand-new account', async () => {
-    // Regression: a user who has just completed onboarding has zero
-    // conversations. This state must render the empty state, not throw.
+    // A new account still gets the unified directory, even with no conversations or servers.
     signedIn();
     workspaceFixture.conversations = [];
     workspaceFixture.messages = [];
@@ -283,7 +282,9 @@ describe('signed-in workspace', () => {
     render(<App />);
 
     expect(await screen.findByRole('heading', { name: /^chats$/i })).toBeInTheDocument();
-    expect(await screen.findByText(/fresh page/i)).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Direct messages' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Groups' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Your servers' })).toBeInTheDocument();
   });
 
   it('opens a conversation and renders messages, ticks and composer', async () => {
@@ -354,12 +355,12 @@ describe('signed-in workspace', () => {
     expect(screen.getByText(/sign-in methods/i)).toBeInTheDocument();
   });
 
-  it('greets a user with an empty inbox and real actions', async () => {
+  it('shows direct-message, group, and server creation actions for a new user', async () => {
     signedIn();
     window.history.pushState({}, '', '/app');
     render(<App />);
-    expect(await screen.findByText(/your inbox is a fresh page/i)).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /new conversation/i }).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('button', { name: /start a direct message/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /create a group/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /create a server/i })).toBeInTheDocument();
   });
 });

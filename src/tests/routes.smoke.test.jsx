@@ -258,13 +258,16 @@ describe('inbox layout', () => {
     expect(screen.queryByText(/Pick a chat/i)).toBeNull();
   });
 
-  it('keeps server shortcuts visible while browsing DMs', async () => {
+  it('shows the unified Direct Messages, Groups, and Servers sections', async () => {
     signedIn();
     fixture.serverList = [{ id: 's1', name: 'Dano Server' }];
     window.history.pushState({}, '', '/app');
     render(<App />);
 
-    expect(await screen.findByRole('link', { name: 'Dano Server' })).toHaveAttribute('href', '/app/s/s1');
+    expect(await screen.findByRole('region', { name: 'Direct messages' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Groups' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Your servers' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Servers' })).toBeNull();
   });
 
   it('renders the pane once a conversation is open', async () => {
