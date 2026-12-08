@@ -164,9 +164,9 @@ const conversation = {
 describe('public pages', () => {
   it('renders the landing page with working navigation', async () => {
     render(<App />);
-    expect(await screen.findByRole('heading', { level: 1, name: /conversations,\s*considered/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /less noise\.\s*more connection\./i })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: /get started/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: /sign in/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: /log in/i }).length).toBeGreaterThan(0);
   });
 
   it('renders the sign-in form with labelled inputs', async () => {
