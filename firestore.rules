@@ -190,6 +190,68 @@ service cloud.firestore {
       allow delete: if isSignedIn() && resource.data.uid == uid();
     }
 
+    /* ---------------------------------------------------------------- *
+     * Friend requests and accepted friendships
+     * ---------------------------------------------------------------- */
+    match /friendRequests/{requestId} {
+      // A request is visible only to its sender and intended recipient.
+      allow get: if isSignedIn()
+        && (!exists(/databases/$(database)/documents/friendRequests/$(requestId))
+            || resource.data.senderId == uid()
+            || resource.data.receiverId == uid());
+      // Incoming-request queries must be constrained to the signed-in receiver.
+      allow list: if isSignedIn() && resource.data.receiverId == uid();
+
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly([
+          'senderId', 'receiverId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.senderId == uid()
+        && request.resource.data.receiverId is string
+        && request.resource.data.receiverId != uid()
+        && request.resource.data.status == 'pending'
+        && requestId == request.resource.data.senderId + '__' + request.resource.data.receiverId;
+
+      // Either side may remove a request: sender cancels, recipient declines
+      // or accepts it in the same atomic batch that creates the friendship.
+      allow delete: if isSignedIn()
+        && (resource.data.senderId == uid() || resource.data.receiverId == uid());
+      allow update: if false;
+    }
+
+    match /friendships/{friendshipId} {
+      // Missing deterministic-pair docs must be readable as absent so the
+      // client can safely check whether a friendship already exists.
+      allow get: if isSignedIn()
+        && (!exists(/databases/$(database)/documents/friendships/$(friendshipId))
+            || uid() in resource.data.memberIds);
+      allow list: if isSignedIn() && uid() in resource.data.memberIds;
+
+      // Only the recipient of a still-pending request may create the
+      // friendship. The request is consumed in the same batch.
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['memberIds', 'createdBy', 'requestId', 'createdAt'])
+        && request.resource.data.memberIds is list
+        && request.resource.data.memberIds.size() == 2
+        && uid() in request.resource.data.memberIds
+        && request.resource.data.createdBy == uid()
+        && request.resource.data.requestId is string
+        && exists(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId))
+        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId)).data.receiverId == uid()
+        && get(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId)).data.senderId in request.resource.data.memberIds
+        && request.resource.data.memberIds.toSet().hasAll([
+          get(/databases/$(database)/documents/friendRequests/$(request.resource.data.requestId)).data.senderId,
+          uid()
+        ])
+        && friendshipId == request.resource.data.memberIds[0] + '__' + request.resource.data.memberIds[1];
+
+      // Either friend may remove the relationship.
+      allow delete: if isSignedIn() && uid() in resource.data.memberIds;
+      allow update: if false;
+    }
+
+
+
 
     /* ---------------------------------------------------------------- *
      * Servers — communities with named channels
@@ -479,6 +541,9 @@ service cloud.firestore {
       // them; the message subcollection still requires membership.
       allow get: if isSignedIn()
         && (uid() in resource.data.memberIds
+            // Private-chat admins are the immutable original pair. A person
+            // who deleted the chat can still reopen their own old DM.
+            || (resource.data.type == 'private' && uid() in resource.data.admins)
             || isUsableGroupInvite(
                  get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
                  conversationId));
@@ -536,6 +601,8 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && (
           isMember(conversationId)
+          // A former participant in a private DM may rejoin that same pair.
+          || (resource.data.type == 'private' && uid() in resource.data.admins)
           || (resource.data.type == 'channel'
               && isUsableServerInvite(
                    get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
@@ -544,6 +611,20 @@ service cloud.firestore {
               && isUsableGroupInvite(
                    get(/databases/$(database)/documents/users/$(uid())).data.lastInviteCode,
                    conversationId))
+        )
+        // A former private-chat participant may only rejoin the existing pair:
+        // only the original participant may be added, one at a time. This also
+        // lets both people recover a DM if they had each deleted it.
+        && (
+          uid() in resource.data.memberIds
+          || (resource.data.type == 'private'
+              && uid() in resource.data.admins
+              && resource.data.memberIds.size() <= 1
+              && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+              && request.resource.data.memberIds.toSet()
+                   == resource.data.memberIds.toSet().union([uid()].toSet())
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['memberIds', 'members', 'unreadCounts', 'lastReadAt', 'updatedAt']))
         )
         // Immutable identity fields.
         && request.resource.data.createdBy == resource.data.createdBy
@@ -558,9 +639,17 @@ service cloud.firestore {
         // self-leave branch below would otherwise permit.
         && (
              request.resource.data.memberIds == resource.data.memberIds
-             || (uid() in resource.data.admins
+             || (resource.data.type != 'private'
+                 && uid() in resource.data.admins
                  && uid() in request.resource.data.memberIds
                  && request.resource.data.memberIds.size() >= 2)
+             || (resource.data.type == 'private'
+                 && uid() in resource.data.admins
+                 && !(uid() in resource.data.memberIds)
+                 && resource.data.memberIds.size() <= 1
+                 && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+                 && request.resource.data.memberIds.toSet()
+                      == resource.data.memberIds.toSet().union([uid()].toSet()))
              || (!(uid() in request.resource.data.memberIds)
                  && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
                  && request.resource.data.memberIds.toSet().difference(resource.data.memberIds.toSet()).size() == 0)
@@ -610,6 +699,10 @@ service cloud.firestore {
              request.resource.data.admins == resource.data.admins
              || uid() in resource.data.admins
            )
+        // For private chats, admins is the immutable original participant pair;
+        // it must never be edited to grant a third person rejoin access.
+        && (resource.data.type != 'private'
+            || request.resource.data.admins == resource.data.admins)
         // The creator's admin flag can never be removed by anyone else.
         && (
              request.resource.data.createdBy != uid()

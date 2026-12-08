@@ -2730,3 +2730,12 @@
 .server-workspace__directory-empty { padding: 7px 13px; color: var(--text-tertiary); font-size: var(--text-xs); }
 .server-workspace__directory .conv-list { padding-inline: 5px; }
 @media (max-width: 899px) { .server-workspace__directory { display: none; } }
+
+
+/* Friend actions on public profiles */
+.profile-hero__actions {
+  flex-wrap: wrap;
+}
+.profile-hero__actions .btn {
+  min-width: 132px;
+}
