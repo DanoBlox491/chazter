@@ -375,6 +375,13 @@ service cloud.firestore {
           && (
             adminRemovesMember(serverId, memberId)
             || (memberId == uid() && resource.data.role != 'owner')
+            // The owner may remove their own owner-membership record only in
+            // the same atomic batch that deletes the parent server. This lets
+            // deleteServer clean up every member doc without weakening normal
+            // membership removal or allowing an owner to leave a live server.
+            || (memberId == uid()
+                && resource.data.role == 'owner'
+                && !existsAfter(/databases/$(database)/documents/servers/$(serverId)))
           );
       }
 

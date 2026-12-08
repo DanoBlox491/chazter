@@ -64,6 +64,13 @@ const memberCard = (profile) => ({
  * Live conversation list for the signed-in user.
  * Sorted client-side so the query needs no composite index.
  */
+export function isInboxConversation(conversation) {
+  // Server channels share the conversations collection for message reuse,
+  // but must never appear as standalone DMs in the inbox.
+  return conversation?.type === CONVERSATION_TYPES.private
+    || conversation?.type === CONVERSATION_TYPES.group;
+}
+
 export function subscribeConversations(uid, onData, onError) {
   if (!uid) return () => {};
   // NOTE: no orderBy here on purpose. `array-contains` + `orderBy` needs a
@@ -76,7 +83,7 @@ export function subscribeConversations(uid, onData, onError) {
     (snap) => {
       const list = snap.docs
         .map((item) => normaliseConversation({ id: item.id, ...item.data() }, uid))
-        .filter((conversation) => !conversation.archived)
+        .filter((conversation) => isInboxConversation(conversation) && !conversation.archived)
         .sort((a, b) => b.lastActivityMs - a.lastActivityMs);
       onData(list, { fromCache: snap.metadata.fromCache, pending: snap.metadata.hasPendingWrites });
     },

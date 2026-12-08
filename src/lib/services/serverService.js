@@ -555,12 +555,17 @@ export async function deleteServer(serverId, uid) {
     pending += 1;
     await commitIfFull();
   }
+  // Keep the owner's membership until the final batch: the rule permits
+  // deleting that record only atomically with deletion of its parent server.
+  const ownerMember = memberSnap.docs.find((member) => member.id === uid);
   for (const member of memberSnap.docs) {
+    if (member.id === uid) continue;
     batch.delete(memberRef(serverId, member.id));
     pending += 1;
     await commitIfFull();
   }
   batch.delete(serverRef(serverId));
+  if (ownerMember) batch.delete(memberRef(serverId, uid));
   await batch.commit();
   return { deleted: true };
 }
