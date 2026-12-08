@@ -320,7 +320,7 @@ describe('server rules', () => {
 });
 
 describe('invite rules', () => {
-  const invitesStart = rules.indexOf('match /invites/{code} {');
+  const invitesStart = rules.indexOf('match /invites/{code} {', rules.indexOf('/* Invites — no expiry, revocable */'));
   expect(invitesStart, 'top-level invites block missing').toBeGreaterThan(-1);
   const invitesBlock = rules.slice(invitesStart);
 
@@ -348,7 +348,7 @@ describe('invite rules', () => {
 
 describe('channel membership rules', () => {
   const update = rules.slice(
-    rules.indexOf('allow update: if isMember(conversationId)'),
+    rules.indexOf('allow update: if isSignedIn()'),
     rules.indexOf('/* ---------------------------- messages'),
   );
 
@@ -463,7 +463,7 @@ describe('authorization chain (would deny real work)', () => {
   });
 
   it('never lists invites (a directory of keys to every server)', () => {
-    const invites = rules.slice(rules.indexOf('match /invites/{code} {'));
+    const invites = rules.slice(rules.indexOf('match /invites/{code} {', rules.indexOf('/* Invites — no expiry, revocable */')));
     expect(invites).not.toMatch(/allow list:/);
     expect(invites).toMatch(/allow get: if isSignedIn\(\);/);
   });
@@ -516,8 +516,8 @@ describe('list queries the app actually runs', () => {
     const start = rules.indexOf(block);
     expect(start, `rule block not found: ${block}`).toBeGreaterThan(-1);
     const chunk = rules.slice(start);
-    const match = chunk.match(/allow read: if ([^;]+);/);
-    expect(match, `no read rule in ${block}`).toBeTruthy();
+    const match = chunk.match(/allow list: if ([^;]+);/);
+    expect(match, `no list rule in ${block}`).toBeTruthy();
     return match[1];
   };
 
