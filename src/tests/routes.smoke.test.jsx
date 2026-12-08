@@ -258,13 +258,16 @@ describe('inbox layout', () => {
     expect(screen.queryByText(/Pick a chat/i)).toBeNull();
   });
 
-  it('shows servers in the unified inbox while browsing DMs', async () => {
+  it('shows the unified Direct Messages, Groups, and Servers sections', async () => {
     signedIn();
     fixture.serverList = [{ id: 's1', name: 'Dano Server' }];
     window.history.pushState({}, '', '/app');
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: 'Dano Server' })).toBeInTheDocument();
+    expect(await screen.findByText('Direct Messages')).toBeInTheDocument();
+    expect(screen.getByText('Groups')).toBeInTheDocument();
+    expect(screen.getByText('Servers')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Servers' })).toBeNull();
   });
 
   it('renders the pane once a conversation is open', async () => {
