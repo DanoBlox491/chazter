@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, UserRoundSearch, MessageCirclePlus, Users } from 'lucide-react';
+import { Search, UserRoundSearch, MessageCirclePlus, Users, UserCheck } from 'lucide-react';
 import { Avatar } from '../ui/Avatar.jsx';
 import { Button } from '../ui/Button.jsx';
 import { EmptyState, Spinner, ListSkeleton } from '../ui/States.jsx';
@@ -12,6 +12,7 @@ import { searchUsers} from '../../lib/services/userService.js';
 import { isUserOnline } from '../../lib/services/presence.js';
 import { startPrivateConversation } from '../../lib/services/conversationService.js';
 import { errorMessage } from '../../lib/utils/errors.js';
+import { acceptFriendRequest, declineFriendRequest, subscribeIncomingFriendRequests } from '../../lib/services/friendService.js';
 import { formatMonthYear } from '../../lib/utils/time.js';
 
 /**
@@ -28,6 +29,37 @@ export default function PeopleDirectory({ onStartChat }) {
   const [loading, setLoading] = useState(false);
   const [busyUid, setBusyUid] = useState(null);
   const [searched, setSearched] = useState(false);
+  const [friendRequests, setFriendRequests] = useState([]);
+  const [requestBusyUid, setRequestBusyUid] = useState(null);
+
+  useEffect(() => {
+    if (!uid) {
+      setFriendRequests([]);
+      return undefined;
+    }
+    return subscribeIncomingFriendRequests(
+      uid,
+      setFriendRequests,
+      (error) => toast.error('Could not load friend requests', errorMessage(error)),
+    );
+  }, [uid, toast]);
+
+  const handleFriendRequest = async (request, accept) => {
+    setRequestBusyUid(request.senderId);
+    try {
+      if (accept) {
+        await acceptFriendRequest(request, uid);
+        toast.success('Friend added', `You and ${request.sender?.displayName || 'this person'} are now friends.`);
+      } else {
+        await declineFriendRequest(request.id);
+        toast.info('Friend request declined');
+      }
+    } catch (error) {
+      toast.error('Could not update friend request', errorMessage(error));
+    } finally {
+      setRequestBusyUid(null);
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -82,6 +114,55 @@ export default function PeopleDirectory({ onStartChat }) {
           New group
         </Button>
       </header>
+
+      {friendRequests.length > 0 ? (
+        <section className="people__requests" aria-label="Incoming friend requests">
+          <div className="people__requests-heading">
+            <h2>Friend requests</h2>
+            <span>{friendRequests.length}</span>
+          </div>
+          <ul className="people__request-list">
+            {friendRequests.map((request) => {
+              const sender = request.sender || { uid: request.senderId, displayName: 'Chazter user', username: '' };
+              return (
+                <li className="people__request" key={request.id}>
+                  <button
+                    type="button"
+                    className="people__request-person"
+                    onClick={() => sender.username && navigate(`/app/u/${sender.username}`)}
+                  >
+                    <Avatar src={sender.photoURL} name={sender.displayName} userId={sender.uid} size={40} />
+                    <span>
+                      <strong>{sender.displayName}</strong>
+                      <small>{sender.username ? `@${sender.username}` : 'Wants to connect'}</small>
+                    </span>
+                  </button>
+                  <div className="people__request-actions">
+                    <Button
+                      variant="solid"
+                      size="sm"
+                      icon={UserCheck}
+                      loading={requestBusyUid === request.senderId}
+                      disabled={Boolean(requestBusyUid)}
+                      onClick={() => handleFriendRequest(request, true)}
+                    >
+                      Accept
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={Boolean(requestBusyUid)}
+                      onClick={() => handleFriendRequest(request, false)}
+                    >
+                      Decline
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="people__search">
         <Search size={18} aria-hidden="true" />
