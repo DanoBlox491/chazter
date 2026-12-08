@@ -148,38 +148,6 @@ export function ChatWorkspace() {
                   onRetry={() => window.location.reload()}
                   retryLabel={error?.code === 'permission-denied' ? 'Reload Chazter' : 'Try again'}
                 />
-              ) : conversations.length === 0 && servers.length === 0 && !serversLoading ? (
-                <EmptyState
-                  icon={Sparkles}
-                  title="Your inbox is a fresh page"
-                  description="Start a conversation with a friend, or create a small group for the people you talk to most."
-                  action={
-                    <div className="inbox__empty-actions">
-                      <Button
-                        variant="solid"
-                        size="sm"
-                        icon={MessageCirclePlus}
-                        onClick={() => openComposer('direct')}
-                      >
-                        New conversation
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => openComposer('group')}>
-                        Create a group
-                      </Button>
-                    </div>
-                  }
-                />
-              ) : filtered.length === 0 ? (
-                <EmptyState
-                  compact
-                  icon={Search}
-                  title={filter === 'unread' ? 'All caught up' : 'No matches'}
-                  description={
-                    filter === 'unread'
-                      ? 'You’ve read everything. Enjoy the quiet.'
-                      : 'Try a different name or keyword.'
-                  }
-                />
               ) : (
                 <div className="unified-inbox">
                   <section className="unified-inbox__section" aria-label="Direct messages">
@@ -191,7 +159,7 @@ export function ChatWorkspace() {
                         activeId={conversationId}
                         onSelect={(id) => navigate(`/app/c/${id}`)}
                       />
-                    ) : <p className="unified-inbox__empty">No direct messages</p>}
+                    ) : <button type="button" className="unified-inbox__create" onClick={() => openComposer('direct')}>Start a direct message</button>}
                   </section>
                   <section className="unified-inbox__section" aria-label="Groups">
                     <div className="unified-inbox__section-head"><span>Groups</span></div>
@@ -202,7 +170,7 @@ export function ChatWorkspace() {
                         activeId={conversationId}
                         onSelect={(id) => navigate(`/app/c/${id}`)}
                       />
-                    ) : <p className="unified-inbox__empty">No groups yet</p>}
+                    ) : <button type="button" className="unified-inbox__create" onClick={() => openComposer('group')}>Create a group</button>}
                   </section>
                   <section className="unified-inbox__section" aria-label="Your servers">
                     <div className="unified-inbox__section-head">
