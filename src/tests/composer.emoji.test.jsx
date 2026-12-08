@@ -31,4 +31,28 @@ describe('Composer emoji autocomplete', () => {
     await user.type(screen.getByRole('textbox', { name: 'Message' }), ':smile');
     expect(screen.getByRole('option', { name: /😄\s*:smile:/i })).toBeInTheDocument();
   });
+
+  it('moves the highlighted suggestion with arrow keys and inserts it with Enter', async () => {
+    const user = userEvent.setup();
+    render(<Composer conversationId="c3" onSend={vi.fn()} />);
+
+    const input = screen.getByRole('textbox', { name: 'Message' });
+    await user.type(input, ':smile');
+
+    const options = screen.getAllByRole('option');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+
+    await user.keyboard('{ArrowDown}');
+    expect(options[0]).toHaveAttribute('aria-selected', 'false');
+    expect(options[1]).toHaveAttribute('aria-selected', 'true');
+
+    await user.keyboard('{ArrowUp}');
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+
+    const selectedEmoji = options[1].querySelector('span').textContent;
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(input).toHaveValue(`${selectedEmoji} `);
+    expect(screen.queryByRole('listbox', { name: 'Emoji suggestions' })).not.toBeInTheDocument();
+  });
+
 });
