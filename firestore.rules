@@ -461,7 +461,10 @@ service cloud.firestore {
      * ---------------------------------------------------------------- */
     match /friendRequests/{requestId} {
       // Only the two people involved can read a request.
-      allow get, list: if isSignedIn()
+      allow get: if isSignedIn()
+        && (!exists(/databases/$(database)/documents/friendRequests/$(requestId))
+            || resource.data.senderId == uid() || resource.data.receiverId == uid());
+      allow list: if isSignedIn()
         && (resource.data.senderId == uid() || resource.data.receiverId == uid());
 
       // A request is created by its sender and has a deterministic sender_receiver key.
@@ -471,6 +474,7 @@ service cloud.firestore {
         && request.resource.data.senderId == uid()
         && request.resource.data.receiverId is string
         && request.resource.data.receiverId != uid()
+        && exists(/databases/$(database)/documents/users/$(request.resource.data.receiverId))
         && request.resource.data.status == 'pending';
 
       // Either side may cancel; accepting/declining deletes the request atomically.
@@ -480,7 +484,10 @@ service cloud.firestore {
     }
 
     match /friendships/{friendshipId} {
-      allow get, list: if isSignedIn() && uid() in resource.data.memberIds;
+      allow get: if isSignedIn()
+        && (!exists(/databases/$(database)/documents/friendships/$(friendshipId))
+            || uid() in resource.data.memberIds);
+      allow list: if isSignedIn() && uid() in resource.data.memberIds;
 
       // Only the recipient of a pending request can create the friendship.
       // The request is deleted in the same batch after this create.
