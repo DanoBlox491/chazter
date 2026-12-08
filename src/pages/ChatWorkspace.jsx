@@ -225,6 +225,7 @@ export function ChatWorkspace() {
                           <li key={server.id}>
                             <button
                               type="button"
+                              aria-label={server.name}
                               className={cx('unified-inbox__server', location.pathname.startsWith(`/app/s/${server.id}`) && 'is-active')}
                               onClick={() => navigate(`/app/s/${server.id}`)}
                               aria-current={location.pathname.startsWith(`/app/s/${server.id}`) ? 'page' : undefined}

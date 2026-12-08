@@ -160,7 +160,7 @@ export default function ServerWorkspace() {
         </div>
         {serversLoading ? <p className="server-workspace__directory-empty">Loading servers…</p> : null}
         {servers.map((entry) => (
-          <button key={entry.id} type="button" className={cx('unified-inbox__server', entry.id === serverId && 'is-active')} onClick={() => navigate(`/app/s/${entry.id}`)} aria-current={entry.id === serverId ? 'page' : undefined}>
+          <button key={entry.id} type="button" aria-label={entry.name} className={cx('unified-inbox__server', entry.id === serverId && 'is-active')} onClick={() => navigate(`/app/s/${entry.id}`)} aria-current={entry.id === serverId ? 'page' : undefined}>
             <Avatar name={entry.name} size={32} square />
             <span className="truncate">{entry.name}</span>
           </button>

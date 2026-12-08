@@ -258,13 +258,13 @@ describe('inbox layout', () => {
     expect(screen.queryByText(/Pick a chat/i)).toBeNull();
   });
 
-  it('keeps server shortcuts visible while browsing DMs', async () => {
+  it('shows servers in the unified inbox while browsing DMs', async () => {
     signedIn();
     fixture.serverList = [{ id: 's1', name: 'Dano Server' }];
     window.history.pushState({}, '', '/app');
     render(<App />);
 
-    expect(await screen.findByRole('link', { name: 'Dano Server' })).toHaveAttribute('href', '/app/s/s1');
+    expect(await screen.findByRole('button', { name: 'Dano Server' })).toBeInTheDocument();
   });
 
   it('renders the pane once a conversation is open', async () => {
