@@ -613,14 +613,14 @@ service cloud.firestore {
                    conversationId))
         )
         // A former private-chat participant may only rejoin the existing pair:
-        // one other participant must still be present, and no other fields may
-        // be changed by this rejoin operation.
+        // only the original participant may be added, one at a time. This also
+        // lets both people recover a DM if they had each deleted it.
         && (
           uid() in resource.data.memberIds
           || (resource.data.type == 'private'
               && uid() in resource.data.admins
-              && resource.data.memberIds.size() == 1
-              && request.resource.data.memberIds.size() == 2
+              && resource.data.memberIds.size() <= 1
+              && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
               && request.resource.data.memberIds.toSet()
                    == resource.data.memberIds.toSet().union([uid()].toSet())
               && request.resource.data.diff(resource.data).affectedKeys()
@@ -646,8 +646,8 @@ service cloud.firestore {
              || (resource.data.type == 'private'
                  && uid() in resource.data.admins
                  && !(uid() in resource.data.memberIds)
-                 && resource.data.memberIds.size() == 1
-                 && request.resource.data.memberIds.size() == 2
+                 && resource.data.memberIds.size() <= 1
+                 && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
                  && request.resource.data.memberIds.toSet()
                       == resource.data.memberIds.toSet().union([uid()].toSet()))
              || (!(uid() in request.resource.data.memberIds)
